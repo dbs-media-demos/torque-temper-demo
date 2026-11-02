@@ -44,9 +44,9 @@ export function HomeContent({ biz = defaultBiz, children }: { biz?: Biz; childre
       <section aria-labelledby="fix-title" className="theme-dark overflow-hidden py-24 lg:py-32">
         <div className="wrap">
           <Eyebrow>{t("Services")}</Eyebrow>
-          <StretchHeading id="fix-title" className="mt-6 text-[clamp(3.6rem,15vw,15rem)]">
+          <h2 id="fix-title" className="mt-6 font-display text-[clamp(3.6rem,15vw,15rem)] font-black uppercase leading-[0.82] [--wdth:100]">
             {t("What we fix")}
-          </StretchHeading>
+          </h2>
           <div className="mt-14">
             <ServiceRows items={localServices(t, services)} />
           </div>
