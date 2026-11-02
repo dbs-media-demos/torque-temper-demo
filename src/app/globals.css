@@ -386,6 +386,22 @@ html.lenis body {
     transform: translate3d(-50%, 0, 0);
   }
 }
+/* Dash warning lamp: a steady glow with the faint flicker of a real bulb (ends lit for reduced motion). */
+@keyframes lamp {
+  0%,
+  100% {
+    opacity: 1;
+  }
+  46% {
+    opacity: 0.72;
+  }
+  50% {
+    opacity: 0.95;
+  }
+  53% {
+    opacity: 0.78;
+  }
+}
 @keyframes blink {
   50% {
     opacity: 0;

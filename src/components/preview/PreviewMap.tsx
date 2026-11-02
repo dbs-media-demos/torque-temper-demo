@@ -3,6 +3,7 @@ import { ArrowRight } from "@/components/ui/Icons";
 import { DAY_NAMES, fmtTime } from "@/lib/hours";
 import type { Biz } from "@/lib/biz";
 import { tOf } from "@/lib/i18n";
+import { DriveIn } from "@/components/ui/ShopTouches";
 
 /**
  * A preview's "where we are": the business's real address on a Google map, its hours and a
@@ -44,6 +45,7 @@ export function PreviewMap({ biz }: { biz: Biz }) {
             <CallButton />
           </div>
         </div>
+        <div>
         <div className="relative aspect-[4/3] overflow-hidden border border-line bg-graphite">
           <iframe
             src={embed}
@@ -52,6 +54,8 @@ export function PreviewMap({ biz }: { biz: Biz }) {
             referrerPolicy="no-referrer-when-downgrade"
             className="absolute inset-0 size-full border-0 grayscale-[0.35]"
           />
+        </div>
+        <DriveIn className="mt-4" />
         </div>
       </div>
     </section>

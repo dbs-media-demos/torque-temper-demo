@@ -5,6 +5,7 @@ import { OpenBadge } from "@/components/ui/OpenBadge";
 import { Parallax } from "@/components/ui/Reveal";
 import { defaultBiz, type Biz } from "@/lib/biz";
 import { tOf } from "@/lib/i18n";
+import { WarningLamp } from "@/components/ui/ShopTouches";
 
 /** Closing call to action on every page: headlights in the dark, one huge question. */
 export function CtaBand({
@@ -20,7 +21,7 @@ export function CtaBand({
 }) {
   const t = tOf(biz);
   return (
-    <section aria-labelledby="cta-title" className="theme-dark relative overflow-hidden">
+    <section aria-labelledby="cta-title" className="theme-dark group/cta relative overflow-hidden">
       <Parallax className="absolute inset-0" amount={14} reveal={false}>
         <div className="absolute inset-0">
           <Image src={image} alt="" fill sizes="100vw" quality={60} className="object-cover opacity-70" />
@@ -28,6 +29,7 @@ export function CtaBand({
       </Parallax>
       <div className="absolute inset-0 bg-gradient-to-t from-asphalt via-asphalt/50 to-asphalt/70" />
       <div className="wrap relative flex min-h-[80svh] flex-col items-center justify-center py-28 text-center">
+        <WarningLamp className="mb-8 w-16 md:w-20" />
         <OpenBadge className="text-chalk/80" />
         <StretchHeading id="cta-title" className="mt-8 text-[clamp(3.2rem,11vw,12rem)] text-chalk" from={62} to={112}>
           {t(title)}

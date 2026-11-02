@@ -6,6 +6,7 @@ import { Google, ArrowRight } from "@/components/ui/Icons";
 import { defaultBiz, scrub, type Biz } from "@/lib/biz";
 import { num, tOf } from "@/lib/i18n";
 import { localReviews } from "@/i18n/content";
+import { RatingGauge } from "@/components/ui/ShopTouches";
 
 /** Google-style rating header + two counter-scrolling rows of review cards (pause on hover). */
 export function ReviewsMarquee({ biz = defaultBiz }: { biz?: Biz }) {
@@ -25,6 +26,7 @@ export function ReviewsMarquee({ biz = defaultBiz }: { biz?: Biz }) {
         </div>
         {biz.rating && (
         <div className="flex items-center gap-5">
+          <RatingGauge value={biz.rating.value} className="w-24 text-fg" />
           <Google width={40} height={40} />
           <div>
             <p className="flex items-center gap-3">

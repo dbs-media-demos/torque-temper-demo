@@ -5,6 +5,7 @@ import { Reveal } from "@/components/ui/Reveal";
 import { ArrowUpRight } from "@/components/ui/Icons";
 import { defaultBiz, type Biz } from "@/lib/biz";
 import { tOf } from "@/lib/i18n";
+import { RollIn } from "@/components/ui/ShopTouches";
 
 const popular = [
   { job: "Full-synthetic oil change", price: "$79", slug: "oil-maintenance" },
@@ -21,7 +22,7 @@ const popular = [
 export function PriceWall({ biz = defaultBiz }: { biz?: Biz }) {
   const t = tOf(biz);
   return (
-    <section aria-labelledby="prices-title" className="theme-chalk py-24 lg:py-32">
+    <section aria-labelledby="prices-title" className="theme-chalk overflow-x-clip py-24 lg:py-32">
       <div className="wrap grid gap-16 lg:grid-cols-[1fr_1.25fr] lg:gap-24">
         <div className="flex flex-col">
           <Eyebrow>{t("Upfront prices")}</Eyebrow>
@@ -32,8 +33,8 @@ export function PriceWall({ biz = defaultBiz }: { biz?: Biz }) {
             {t("Prices for the jobs we do every day, posted where you can see them. Anything bigger gets a written quote with photos before we start.")}
           </p>
 
-          {/* Warranty seal */}
-          <div className="relative mt-14 grid size-64 place-items-center self-start rounded-full md:size-72">
+          {/* Warranty seal, cut like a tyre: tread on the rim, the terms on the sidewall */}
+          <RollIn className="relative mt-14 grid size-64 place-items-center self-start rounded-full md:size-72">
             <svg viewBox="0 0 200 200" className="absolute inset-0 size-full animate-[spin_40s_linear_infinite]" aria-hidden>
               <defs>
                 <path id="seal" d="M100 100 m-82 0 a82 82 0 1 1 164 0 a82 82 0 1 1 -164 0" />
@@ -44,7 +45,12 @@ export function PriceWall({ biz = defaultBiz }: { biz?: Biz }) {
                   <stop offset="1" stopColor="#2f5d9b" />
                 </linearGradient>
               </defs>
-              <circle cx="100" cy="100" r="96" fill="none" stroke="url(#heat)" strokeWidth="2.5" />
+              <circle cx="100" cy="100" r="91.5" fill="none" stroke="url(#heat)" strokeWidth="2.5" />
+              <g className="fill-current" opacity=".8">
+                {Array.from({ length: 36 }, (_, i) => (
+                  <rect key={i} x="96" y="0.5" width="8" height="6" rx="1.2" transform={`rotate(${i * 10} 100 100)`} />
+                ))}
+              </g>
               <text className="fill-current font-mono text-[10.5px] uppercase tracking-[0.3em]">
                 <textPath href="#seal">{t("Parts and labor · nationwide · 24 months · 24,000 miles · ")}</textPath>
               </text>
@@ -57,7 +63,7 @@ export function PriceWall({ biz = defaultBiz }: { biz?: Biz }) {
               </p>
               <p className="mt-2 font-mono text-[0.68rem] uppercase tracking-[0.18em] text-muted">{t("Warranty")}</p>
             </div>
-          </div>
+          </RollIn>
         </div>
 
         <div>

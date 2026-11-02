@@ -1,5 +1,6 @@
 import Link from "next/link";
 import type { ReactNode } from "react";
+import clsx from "clsx";
 import { PageShell } from "@/components/layout/PageShell";
 import { Hero } from "@/components/home/Hero";
 import { TrustStrip } from "@/components/home/TrustStrip";
@@ -24,6 +25,7 @@ import { defaultBiz, type Biz } from "@/lib/biz";
 import { tOf } from "@/lib/i18n";
 import { localFaqs, localServices } from "@/i18n/content";
 import { PreviewMap } from "@/components/preview/PreviewMap";
+import { DriveIn, Ratchet } from "@/components/ui/ShopTouches";
 
 const homeFaqs = [generalFaqs[0].items[0], generalFaqs[1].items[0], generalFaqs[2].items[0], generalFaqs[2].items[2]];
 
@@ -33,6 +35,7 @@ const homeFaqs = [generalFaqs[0].items[0], generalFaqs[1].items[0], generalFaqs[
  */
 export function HomeContent({ biz = defaultBiz, children }: { biz?: Biz; children?: ReactNode }) {
   const t = tOf(biz);
+  const sr = biz.preview && biz.lang === "sr";
   return (
     <PageShell>
       {children}
@@ -44,9 +47,26 @@ export function HomeContent({ biz = defaultBiz, children }: { biz?: Biz; childre
       <section aria-labelledby="fix-title" className="theme-dark overflow-hidden py-24 lg:py-32">
         <div className="wrap">
           <Eyebrow>{t("Services")}</Eyebrow>
-          <h2 id="fix-title" className="mt-6 font-display text-[clamp(3.6rem,15vw,15rem)] font-black uppercase leading-[0.82] [--wdth:100]">
-            {t("What we fix")}
-          </h2>
+          {/* "Šta popravljamo" is far longer than "What we fix": smaller type so POPRAVLJAMO fits a phone.
+              The ratchet sits beside the eyebrow on phones, then by whichever line is short (FIX below,
+              ŠTA on top), sized under one line height so it never touches the other line. */}
+          <div className="relative">
+            <h2
+              id="fix-title"
+              className={clsx(
+                "mt-6 font-display font-black uppercase leading-[0.82] [--wdth:100]",
+                sr ? "text-[clamp(2.4rem,10vw,15rem)]" : "text-[clamp(3.6rem,15vw,15rem)]",
+              )}
+            >
+              {t("What we fix")}
+            </h2>
+            <Ratchet
+              className={clsx(
+                "absolute -top-14 right-0 size-12 text-fg",
+                sr ? "md:top-0 md:size-[min(8vw,8rem)]" : "md:top-auto md:bottom-0 md:size-[min(11vw,10rem)]",
+              )}
+            />
+          </div>
           <div className="mt-14">
             <ServiceRows items={localServices(t, services)} />
           </div>
@@ -124,7 +144,10 @@ export function HomeContent({ biz = defaultBiz, children }: { biz?: Biz; childre
               ))}
             </ul>
           </div>
-          <AreaMap />
+          <div>
+            <AreaMap />
+            <DriveIn className="mt-4" />
+          </div>
         </div>
       </section>
         </>

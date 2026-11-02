@@ -7,6 +7,14 @@ import { dayInTheBays } from "@/content/general";
 import { Eyebrow } from "@/components/ui/Bits";
 import { useBiz, useT } from "@/components/preview/BizContext";
 import { scrub } from "@/lib/biz";
+import { CarShape } from "@/components/ui/ShopTouches";
+
+/** Lift travel: up by mid-morning, held all day, back down for the evening pickup. */
+const buildLift = (tl: gsap.core.Timeline) =>
+  tl
+    .to("[data-lift]", { y: -17, duration: 0.18, ease: "power2.inOut" }, 0.04)
+    .to("[data-lift]", { y: 0, duration: 0.18, ease: "power2.inOut" }, 0.8)
+    .to({}, { duration: 0.02 });
 
 /** "07:30" → "7:30", "18:00" → "6:00" (the heading's style); Serbian keeps 24h ("18:00") */
 const clock = (t: string, h24: boolean) => {
@@ -16,7 +24,8 @@ const clock = (t: string, h24: boolean) => {
 
 /**
  * "A day in the bays": 7:30 am → 6:00 pm as a pinned horizontal film strip on desktop,
- * a native swipeable rail (scroll-snap) on touch.
+ * a native swipeable rail (scroll-snap) on touch. A two-post lift raises the car through the
+ * day and lowers it at close, following the strip on desktop and the swipe on phones.
  */
 export function DayInBays() {
   const biz = useBiz();
@@ -45,6 +54,16 @@ export function DayInBays() {
           gsap.fromTo(img, { xPercent: -12 }, { xPercent: 12, ease: "none", scrollTrigger: { trigger: img.parentElement, containerAnimation: tween, start: "left right", end: "right left", scrub: true } });
         });
         gsap.fromTo("[data-clock-hand]", { rotate: -135 }, { rotate: 225, ease: "none", scrollTrigger: { trigger: el, start: "top top", end: () => `+=${distance()}`, scrub: 0.6 } });
+        buildLift(gsap.timeline({ scrollTrigger: { trigger: el, start: "top top", end: () => `+=${distance()}`, scrub: 0.6 } }));
+      });
+      mm.add("(max-width: 1023px), (hover: none)", () => {
+        const lift = buildLift(gsap.timeline({ paused: true }));
+        const onScroll = () => {
+          const max = t.scrollWidth - t.clientWidth;
+          gsap.to(lift, { progress: max > 0 ? t.scrollLeft / max : 0, duration: 0.5, ease: "power2.out", overwrite: true });
+        };
+        t.addEventListener("scroll", onScroll, { passive: true });
+        return () => t.removeEventListener("scroll", onScroll);
       });
       return () => mm.revert();
     },
@@ -69,6 +88,19 @@ export function DayInBays() {
             {t("Nothing hidden.")}
           </h2>
         </div>
+        <div className="flex shrink-0 items-end gap-6">
+        <svg viewBox="0 0 80 60" className="w-20 text-muted lg:w-24" aria-hidden>
+          {/* Two-post lift: posts, the car on its arms, the bay floor */}
+          <rect x="2" y="10" width="4" height="46" rx="1" fill="currentColor" />
+          <rect x="74" y="10" width="4" height="46" rx="1" fill="currentColor" />
+          <g data-lift>
+            <path d="M6 52 H16 M64 52 H74" stroke="#ff5b1f" strokeWidth="2" />
+            <svg x="8" y="31" width="64" height="28" viewBox="0 0 64 28" className="text-fg">
+              <CarShape />
+            </svg>
+          </g>
+          <path d="M0 57 H80" stroke="currentColor" strokeWidth="1.2" />
+        </svg>
         <svg viewBox="0 0 80 80" className="hidden size-20 shrink-0 text-muted lg:block" aria-hidden>
           <circle cx="40" cy="40" r="36" fill="none" stroke="currentColor" strokeWidth="1.2" />
           {Array.from({ length: 12 }, (_, i) => (
@@ -77,6 +109,7 @@ export function DayInBays() {
           <line data-clock-hand x1="40" y1="40" x2="40" y2="14" stroke="#ff5b1f" strokeWidth="2" style={{ transformOrigin: "40px 40px" }} />
           <circle cx="40" cy="40" r="2.5" fill="#ff5b1f" />
         </svg>
+        </div>
       </div>
 
       <div
