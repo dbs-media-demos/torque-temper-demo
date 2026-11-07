@@ -1,14 +1,14 @@
 "use client";
 
 import { useRef, type ReactNode } from "react";
-import { gsap, useGSAP, isTouch, prefersReducedMotion } from "@/lib/gsap";
+import { useDeskFx, isTouch, prefersReducedMotion } from "@/lib/gsap";
 
 /** Pulls its child toward the pointer on hover (desktop only). */
 export function Magnetic({ children, strength = 0.28, className }: { children: ReactNode; strength?: number; className?: string }) {
   const ref = useRef<HTMLSpanElement>(null);
 
-  useGSAP(
-    () => {
+  useDeskFx(
+    ({ gsap }) => {
       const el = ref.current;
       if (!el || isTouch() || prefersReducedMotion()) return;
       const xTo = gsap.quickTo(el, "x", { duration: 0.6, ease: "power3.out" });

@@ -2,7 +2,7 @@
 
 import { useRef, type ElementType, type ReactNode } from "react";
 import clsx from "clsx";
-import { gsap, useGSAP, prefersReducedMotion } from "@/lib/gsap";
+import { useDeskFx, prefersReducedMotion } from "@/lib/gsap";
 
 /**
  * Signature type move: a heading whose Archivo width axis stretches from condensed (62)
@@ -25,8 +25,8 @@ export function StretchHeading({
 }) {
   const ref = useRef<HTMLElement>(null);
 
-  useGSAP(
-    () => {
+  useDeskFx(
+    ({ gsap }) => {
       const el = ref.current;
       if (!el || prefersReducedMotion()) return;
       gsap.fromTo(

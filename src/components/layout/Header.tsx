@@ -3,21 +3,21 @@
 import Link from "next/link";
 import Image from "next/image";
 import { usePathname } from "next/navigation";
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import clsx from "clsx";
 import { Logo } from "@/components/brand/Logo";
 import { OpenBadge } from "@/components/ui/OpenBadge";
 import { Phone, Close, ArrowRight } from "@/components/ui/Icons";
-import { services as allServices } from "@/content/services";
-import { localServices } from "@/i18n/content";
+import type { Service } from "@/content/services";
 import { mainNav } from "./nav";
 import { useBiz, useT } from "@/components/preview/BizContext";
 import { telOf } from "@/lib/biz";
 
-export function Header() {
+export type MenuService = Pick<Service, "slug" | "image" | "name" | "priceFrom" | "eyebrow" | "tagline" | "spec">;
+
+export function Header({ services }: { services: MenuService[] }) {
   const biz = useBiz();
   const t = useT();
-  const services = useMemo(() => localServices(t, allServices), [t]);
   const telHref = telOf(biz);
   const pathname = usePathname();
   const [scrolled, setScrolled] = useState(false);
@@ -80,8 +80,8 @@ export function Header() {
       >
         <div
           className={clsx(
-            "absolute inset-0 -z-10 border-b transition-[background-color,border-color,backdrop-filter] duration-500",
-            scrolled || megaOpen ? "border-line bg-asphalt/85 backdrop-blur-xl" : "border-transparent bg-gradient-to-b from-black/50 to-transparent",
+            "absolute inset-0 -z-10 border-b transition-[border-color] duration-500",
+            scrolled || megaOpen ? "border-line bg-asphalt" : "border-transparent bg-gradient-to-b from-black/50 to-transparent",
           )}
         />
         <div className="wrap flex h-[var(--header-h)] items-center justify-between gap-6">
@@ -150,7 +150,7 @@ export function Header() {
         <div
           id="mega-services"
           className={clsx(
-            "absolute inset-x-0 top-full hidden overflow-hidden border-b border-line bg-asphalt/95 backdrop-blur-xl transition-[clip-path] duration-700 ease-[var(--ease-out-expo)] lg:block",
+            "absolute inset-x-0 top-full hidden overflow-hidden border-b border-line bg-asphalt transition-[clip-path] duration-700 ease-[var(--ease-out-expo)] lg:block",
             megaOpen ? "[clip-path:inset(0_0_0_0)]" : "pointer-events-none [clip-path:inset(0_0_100%_0)]",
           )}
           inert={!megaOpen}

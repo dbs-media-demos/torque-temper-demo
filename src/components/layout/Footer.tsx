@@ -14,15 +14,15 @@ export function Footer({ biz = defaultBiz }: { biz?: Biz }) {
   const t = tOf(biz);
   const f = (time: string) => fmtTime(time, biz.lang);
   return (
-    <footer className="theme-dark relative overflow-hidden border-t border-line pb-28 md:pb-10">
-      <div className="wrap grid gap-12 pt-20 md:grid-cols-2 lg:grid-cols-[1.3fr_1fr_1fr_1fr]">
-        <div className="flex flex-col gap-6">
-          <LogoMark className="size-14 text-chalk" />
-          <p className="max-w-sm text-lg leading-snug text-fg">
+    <footer className="theme-dark relative overflow-hidden border-t border-line pb-28 md:pb-10 phone:pb-[5.5rem]">
+      <div className="wrap grid gap-12 pt-20 max-md:grid-cols-2 max-md:gap-x-4 max-md:gap-y-4 max-md:pt-6 md:grid-cols-2 lg:grid-cols-[1.3fr_1fr_1fr_1fr]">
+        <div className="flex flex-col gap-6 max-md:col-span-2 max-md:gap-2.5">
+          <LogoMark className="size-14 text-chalk max-md:size-8" />
+          <p className="max-w-sm text-lg leading-snug text-fg max-md:text-[0.9375rem]">
             {biz.preview ? t("{name}: auto repair in {area}.", { name: biz.name, area: biz.area }) : `Family-owned auto repair in East Dallas since ${site.founded}.`}{" "}
             {t("Photos before any work, prices that match the invoice.")}
           </p>
-          <address className="not-italic text-muted">
+          <address className="not-italic text-muted max-md:text-[0.9375rem] max-md:leading-snug">
             {biz.address.full}
             {biz.phone && (
               <>
@@ -44,9 +44,9 @@ export function Footer({ biz = defaultBiz }: { biz?: Biz }) {
           <OpenBadge className="text-muted" />
         </div>
 
-        <div>
+        <div className="max-md:col-start-1 max-md:row-start-2">
           <p className="t-eyebrow text-faint">{t("Services")}</p>
-          <ul className="mt-5 flex flex-col gap-2.5">
+          <ul className="mt-5 flex flex-col gap-2.5 max-md:mt-2 max-md:gap-1 max-md:text-[0.875rem]">
             {services.map((s) => (
               <li key={s.slug}>
                 <Link href={`/services/${s.slug}`} className="heat-link text-muted transition-colors hover:text-fg">
@@ -58,9 +58,9 @@ export function Footer({ biz = defaultBiz }: { biz?: Biz }) {
         </div>
 
         {footerNav.map((col) => (
-          <div key={col.title}>
+          <div key={col.title} className={col.title === "Help" ? "max-md:col-start-2 max-md:row-span-2 max-md:row-start-2" : "max-md:col-start-1 max-md:row-start-3"}>
             <p className="t-eyebrow text-faint">{t(col.title)}</p>
-            <ul className="mt-5 flex flex-col gap-2.5">
+            <ul className="mt-5 flex flex-col gap-2.5 max-md:mt-2 max-md:gap-1 max-md:text-[0.875rem]">
               {col.links.map((l) => (
                 <li key={l.href}>
                   <Link href={l.href} className="heat-link text-muted transition-colors hover:text-fg">
@@ -71,8 +71,8 @@ export function Footer({ biz = defaultBiz }: { biz?: Biz }) {
             </ul>
             {col.title === "Help" && !biz.preview && (
               <>
-                <p className="t-eyebrow mt-10 text-faint">Areas we serve</p>
-                <ul className="mt-5 flex flex-col gap-2.5">
+                <p className="t-eyebrow mt-10 text-faint max-md:mt-5">Areas we serve</p>
+                <ul className="mt-5 flex flex-col gap-2.5 max-md:mt-2 max-md:gap-1 max-md:text-[0.875rem]">
                   {areas.map((a) => (
                     <li key={a.slug}>
                       <Link href={`/areas/${a.slug}`} className="heat-link text-muted transition-colors hover:text-fg">
@@ -87,8 +87,8 @@ export function Footer({ biz = defaultBiz }: { biz?: Biz }) {
         ))}
       </div>
 
-      <div className="wrap mt-16 grid gap-6 border-t border-line pt-8 md:grid-cols-3">
-        <dl className="grid grid-cols-[auto_1fr] gap-x-6 gap-y-1 font-mono text-xs uppercase tracking-[0.12em] text-muted md:col-span-2 md:grid-cols-[auto_1fr_auto_1fr]">
+      <div className="wrap mt-16 grid gap-6 border-t border-line pt-8 max-md:mt-5 max-md:gap-3 max-md:pt-4 md:grid-cols-3">
+        <dl className="grid grid-cols-[auto_1fr] gap-x-6 gap-y-1 font-mono text-xs uppercase tracking-[0.12em] text-muted max-md:grid-cols-[auto_1fr_auto_1fr] max-md:gap-x-2 max-md:text-[0.6875rem] max-md:tracking-[0.02em] md:col-span-2 md:grid-cols-[auto_1fr_auto_1fr]">
           {(biz.hours ?? [])
             .slice(1)
             .concat(biz.hours ? biz.hours[0] : [])
@@ -99,7 +99,7 @@ export function Footer({ biz = defaultBiz }: { biz?: Biz }) {
               </div>
             ))}
         </dl>
-        <p className="font-mono text-xs uppercase tracking-[0.12em] text-muted md:text-right">
+        <p className="font-mono text-xs uppercase tracking-[0.12em] text-muted max-md:text-[0.6875rem] max-md:tracking-[0.04em] md:text-right">
           {t("24-month / 24,000-mile warranty")}
           <br />
           {t("ASE-certified technicians")}
@@ -107,7 +107,7 @@ export function Footer({ biz = defaultBiz }: { biz?: Biz }) {
       </div>
 
       {/* Decorative wordmark as SVG text: stretched edge to edge, ignored by contrast checks. */}
-      <svg aria-hidden viewBox="0 0 1000 150" className="wrap mt-16 block w-full text-graphite-2">
+      <svg aria-hidden viewBox="0 0 1000 150" className="wrap mt-16 block w-full text-graphite-2 max-md:mt-4">
         <text
           x="0"
           y="128"
@@ -120,7 +120,7 @@ export function Footer({ biz = defaultBiz }: { biz?: Biz }) {
         </text>
       </svg>
 
-      <div className="wrap mt-8 flex flex-col gap-3 border-t border-line pt-6 text-sm text-faint md:flex-row md:items-center md:justify-between">
+      <div className="wrap mt-8 flex flex-col gap-3 border-t border-line pt-6 text-sm text-faint max-md:mt-3 max-md:gap-1 max-md:pt-3 max-md:text-xs md:flex-row md:items-center md:justify-between">
         <p>
           {biz.preview
             ? `© ${new Date().getFullYear()} ${biz.name}. ${t("A preview homepage made for {name}.", { name: biz.name })}`

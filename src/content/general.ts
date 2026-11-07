@@ -156,7 +156,7 @@ export const dayInTheBays = [
   { time: "11:30 am", title: "On the lift", text: "Approved work starts. Eight bays, eight cars, no rushing.", image: "/images/lift-red-car.jpg", alt: "A classic car raised on a lift in the shop" },
   { time: "2:15 pm", title: "Torqued to spec", text: "Every bolt that matters gets a torque wrench and a paint mark.", image: "/images/impact-wrench.jpg", alt: "Wheel being fitted with a torque wrench" },
   { time: "4:40 pm", title: "Road test", text: "No car leaves until a tech has driven it and signed the ticket.", image: "/images/driver.jpg", alt: "Technician road-testing a customer's car" },
-  { time: "6:00 pm", title: "Keys back", text: "Invoice matches the quote. Every time.", image: "/images/headlights-dark.jpg", alt: "Headlights glowing in the dark as a car leaves the shop" },
+  { time: "6:00 pm", title: "Keys back", text: "Invoice matches the quote. Every time.", image: "/images/shop-clean.jpg", alt: "Finished cars parked under the shop lights, ready for pickup" },
 ];
 
 export const makes = ["Toyota", "Ford", "Honda", "Chevrolet", "Nissan", "Hyundai", "Kia", "Subaru", "Jeep", "Ram", "GMC", "Lexus", "BMW", "Mercedes-Benz", "Audi", "Volkswagen", "Mazda", "Tesla", "Acura", "Dodge"];

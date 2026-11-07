@@ -2,7 +2,7 @@
 
 import { useRef } from "react";
 import clsx from "clsx";
-import { gsap, ScrollTrigger, useGSAP, prefersReducedMotion } from "@/lib/gsap";
+import { useDeskFx, prefersReducedMotion } from "@/lib/gsap";
 
 /**
  * Odometer-style counter: each digit is a vertical 0–9 reel that rolls into place.
@@ -11,8 +11,8 @@ import { gsap, ScrollTrigger, useGSAP, prefersReducedMotion } from "@/lib/gsap";
 export function Odometer({ value, className, delay = 0 }: { value: string; className?: string; delay?: number }) {
   const ref = useRef<HTMLSpanElement>(null);
 
-  useGSAP(
-    () => {
+  useDeskFx(
+    ({ gsap, ScrollTrigger }) => {
       const el = ref.current;
       if (!el || prefersReducedMotion()) return;
       const reels = el.querySelectorAll<HTMLElement>("[data-reel]");

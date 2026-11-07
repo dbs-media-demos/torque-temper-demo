@@ -144,3 +144,6 @@ export const areas: Area[] = [
 ];
 
 export const areaBySlug = (slug: string) => areas.find((a) => a.slug === slug);
+
+/** Just what the map needs: it's a client component, the rest of this file stays on the server. */
+export const mapAreas = areas.map(({ slug, name, drive, miles, map }) => ({ slug, name, drive, miles, map }));

@@ -3,18 +3,18 @@
 import Link from "next/link";
 import { useRef, useState } from "react";
 import clsx from "clsx";
-import { gsap, ScrollTrigger, useGSAP, prefersReducedMotion, belowFold } from "@/lib/gsap";
-import { areas } from "@/content/areas";
+import { useDeskFx, prefersReducedMotion, belowFold } from "@/lib/gsap";
+import type { mapAreas } from "@/content/areas";
 
 const SHOP = { x: 52, y: 50 };
 
 /** Stylized East Dallas map: freeways, White Rock Lake, neighborhoods and drive times. Not a real street map. */
-export function AreaMap({ highlight }: { highlight?: string }) {
+export function AreaMap({ areas, highlight }: { areas: typeof mapAreas; highlight?: string }) {
   const root = useRef<HTMLDivElement>(null);
   const [hover, setHover] = useState<string | null>(highlight ?? null);
 
-  useGSAP(
-    () => {
+  useDeskFx(
+    ({ gsap, ScrollTrigger }) => {
       const el = root.current;
       if (!el || prefersReducedMotion() || !belowFold(el)) return;
       const lines = el.querySelectorAll("[data-road]");
@@ -31,7 +31,7 @@ export function AreaMap({ highlight }: { highlight?: string }) {
 
   return (
     <div ref={root} className="relative">
-      <svg viewBox="0 0 100 80" className="w-full" role="img" aria-labelledby="map-title">
+      <svg viewBox="0 0 100 80" className="w-full max-md:h-60" role="img" aria-labelledby="map-title">
         <title id="map-title">Stylized map of East Dallas showing the shop near White Rock Lake and drive times to Lakewood, Lake Highlands, Garland and Mesquite</title>
         <defs>
           <pattern id="dots" width="2.5" height="2.5" patternUnits="userSpaceOnUse">
@@ -87,7 +87,7 @@ export function AreaMap({ highlight }: { highlight?: string }) {
               <text x={a.map.x} y={a.map.y - 3} textAnchor="middle" className={clsx("font-display text-[3px] font-extrabold uppercase transition-colors [--wdth:90]", on ? "fill-[#ff5b1f]" : "fill-current text-fg")}>
                 {a.name}
               </text>
-              <text x={a.map.x} y={a.map.y + 4.4} textAnchor="middle" className="fill-current font-mono text-[1.7px] uppercase tracking-[0.14em] text-muted">
+              <text x={a.map.x} y={a.map.y + 4.4} textAnchor="middle" className="fill-current font-mono text-[1.7px] uppercase tracking-[0.14em] text-muted max-md:text-[2.2px] max-md:tracking-[0.04em]">
                 {a.drive} · {a.miles} mi
               </text>
             </Link>
@@ -95,7 +95,7 @@ export function AreaMap({ highlight }: { highlight?: string }) {
         })}
 
         {/* Shop */}
-        <circle cx={SHOP.x} cy={SHOP.y} r="3" fill="#ff5b1f" fillOpacity=".25" className="origin-center animate-ping [transform-box:fill-box]" />
+        <circle cx={SHOP.x} cy={SHOP.y} r="3" fill="#ff5b1f" fillOpacity=".25" className="origin-center animate-ping [transform-box:fill-box] phone:animate-none" />
         <g transform={`translate(${SHOP.x - 2.4} ${SHOP.y - 2.4}) scale(0.075)`}>
           <polygon points="32,4.5 55.8,18.25 55.8,45.75 32,59.5 8.2,45.75 8.2,18.25" fill="#0e0f11" stroke="#efece6" strokeWidth="5" />
           <line x1="45" y1="5" x2="19" y2="59" stroke="#ff5b1f" strokeWidth="7" />

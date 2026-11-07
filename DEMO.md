@@ -22,6 +22,14 @@
   - *SEO is 69 only because the demo is intentionally noindexed (robots meta + robots.txt). With `NEXT_PUBLIC_NOINDEX=false` the only failing audit goes away.
   - Real paint on a warm cache is ~0.3 s; the mobile score is held back by simulated latency and hydration of the animation layer.
 
+## Phones (below 768 px or touch)
+- Decided 7 Nov 2026: simple and fast on phones, desktop untouched at 1024 px and up. Everything is the same DOM with `phone:` / `max-md:` classes; `PHONE_MQ` in `lib/gsap.ts` and the `phone` variant in `globals.css` are the same query.
+- Section order changes with CSS `order` only: hero, services, symptom finder, proof, reviews, prices, photos, car, map, lounge, FAQ, call to action.
+- GSAP is a separate chunk that phones never load (`useDeskFx`); Lenis is desktop only; there is no hero video, just `hero-phone.jpg` (cropped from `lift-classic.jpg`, number plate knocked back).
+- Fonts are self-hosted and preloaded per device by the `Link` header in `next.config.ts`. Desktop: `public/fonts/desk/`, unchanged. Phones: `public/fonts/*-phone.woff2`, Archivo (800, width 62-100) and Hanken Grotesk (400-700) subset to Latin + Serbian; labels use the system mono. To rebuild them, subset the Google Fonts masters first, then limit the axes with fontTools.
+- Motion: tap feedback, one fade-and-rise per section (`PhoneRise`), swipe rails, the two tools, and the rating needle sweep as the one niche touch.
+- The concept pill sits in the page under the header on phones; page heroes leave that strip free.
+
 ## Notes
 - Fictional business: 6120 Anvil Row, Dallas, TX 75218 (invented street), phone (214) 555-0147, hello@torqueandtemper.com. Name checked against Dallas businesses.
 - Forms validate and show success states but send nothing.

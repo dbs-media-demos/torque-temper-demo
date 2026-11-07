@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { useMemo, useRef, useState } from "react";
 import clsx from "clsx";
-import { gsap, ScrollTrigger, useGSAP, prefersReducedMotion, belowFold } from "@/lib/gsap";
+import { useDeskFx, loadGsap, isPhone, prefersReducedMotion, belowFold } from "@/lib/gsap";
 import { systems as allSystems } from "@/content/systems";
 import { useT } from "@/components/preview/BizContext";
 import { localSystems } from "@/i18n/content";
@@ -111,8 +111,8 @@ export function CarDiagram() {
   const [active, setActive] = useState<SystemId>("brakes");
   const current = systems.find((s) => s.id === active)!;
 
-  useGSAP(
-    () => {
+  useDeskFx(
+    ({ gsap, ScrollTrigger }) => {
       const el = root.current;
       if (!el || prefersReducedMotion()) return;
       const lines = el.querySelectorAll<SVGPathElement>("[data-line]");
@@ -144,11 +144,14 @@ export function CarDiagram() {
     setActive(id);
     if (prefersReducedMotion()) return;
     const paths = root.current?.querySelectorAll<SVGPathElement>(`[data-g='${id}'] [data-line]`);
-    if (paths?.length) gsap.fromTo(paths, { strokeDashoffset: 1 }, { strokeDashoffset: 0, duration: 0.9, ease: "power3.out", stagger: 0.05 });
+    if (!paths?.length) return;
+    // Phones redraw it natively: the tool stays alive without loading GSAP.
+    if (isPhone()) paths.forEach((p, i) => p.animate([{ strokeDashoffset: 1 }, { strokeDashoffset: 0 }], { duration: 700, delay: i * 40, easing: "cubic-bezier(0.16, 1, 0.3, 1)", fill: "backwards" }));
+    else loadGsap().then(({ gsap }) => gsap.fromTo(paths, { strokeDashoffset: 1 }, { strokeDashoffset: 0, duration: 0.9, ease: "power3.out", stagger: 0.05 }));
   };
 
   return (
-    <div ref={root} className="grid gap-10 lg:grid-cols-[1fr_22rem] lg:gap-14">
+    <div ref={root} data-tool className="grid gap-10 max-md:grid-cols-[minmax(0,1fr)] max-md:gap-3 lg:grid-cols-[1fr_22rem] lg:gap-14">
       <div className="relative">
         <svg viewBox="0 0 1000 440" className="w-full overflow-visible" role="group" aria-labelledby="car-diagram-title">
           <title id="car-diagram-title">{t("X-ray diagram of a car showing its main systems. The {system} system is highlighted.", { system: current.label.toLowerCase() })}</title>
@@ -156,7 +159,7 @@ export function CarDiagram() {
           <g data-dim opacity="0.35" className="text-muted">
             <path d="M40 374 H960" stroke="currentColor" strokeDasharray="4 6" fill="none" />
             <path d="M246 412 H775 M246 404 V420 M775 404 V420" stroke="currentColor" fill="none" />
-            <text x="510" y="432" textAnchor="middle" className="fill-current font-mono text-[11px] uppercase tracking-[0.2em]">
+            <text x="510" y="432" textAnchor="middle" className="fill-current font-mono text-[11px] uppercase tracking-[0.2em] max-md:text-[22px]">
               {t("Wheelbase 2,830 mm")}
             </text>
           </g>
@@ -208,14 +211,14 @@ export function CarDiagram() {
               tabIndex={0}
               aria-label={t("Show {system}", { system: s.label })}
               aria-pressed={active === s.id}
-              className="cursor-pointer outline-none [&:focus-visible>circle:first-child]:stroke-signal"
+              className="origin-center cursor-pointer outline-none [transform-box:fill-box] max-md:scale-[2.1] [&:focus-visible>circle:first-child]:stroke-signal"
               onPointerEnter={() => select(s.id)}
               onClick={() => select(s.id)}
               onFocus={() => select(s.id)}
               onKeyDown={(e) => (e.key === "Enter" || e.key === " ") && (e.preventDefault(), select(s.id))}
             >
               <circle cx={s.x} cy={s.y} r="22" fill="transparent" stroke="transparent" strokeWidth="2" />
-              {active === s.id && <circle cx={s.x} cy={s.y} r="14" fill="none" stroke="#ff5b1f" strokeOpacity="0.5" className="origin-center animate-ping [transform-box:fill-box]" />}
+              {active === s.id && <circle cx={s.x} cy={s.y} r="14" fill="none" stroke="#ff5b1f" strokeOpacity="0.5" className="origin-center animate-ping [transform-box:fill-box] phone:animate-none" />}
               <circle cx={s.x} cy={s.y} r="9" fill={active === s.id ? "#ff5b1f" : "#0e0f11"} stroke={active === s.id ? "#ff5b1f" : "#efece6"} strokeWidth="1.5" />
               <text x={s.x} y={s.y + 3.5} textAnchor="middle" className={clsx("pointer-events-none font-mono text-[10px] font-medium", active === s.id ? "fill-asphalt" : "fill-chalk")}>
                 {i + 1}
@@ -225,7 +228,7 @@ export function CarDiagram() {
         </svg>
 
         {/* System chips (touch-friendly + keyboard) */}
-        <div className="mt-6 flex flex-wrap gap-2" role="group" aria-label={t("Car systems")}>
+        <div className="mt-6 flex flex-wrap gap-2 max-md:rail max-md:-mx-[var(--gutter)] max-md:mt-3 max-md:flex-nowrap" role="group" aria-label={t("Car systems")}>
           {systems.map((s, i) => (
             <button
               key={s.id}
@@ -233,7 +236,7 @@ export function CarDiagram() {
               onClick={() => select(s.id)}
               aria-pressed={active === s.id}
               className={clsx(
-                "min-h-11 border px-3.5 font-mono text-[0.7rem] uppercase tracking-[0.12em] transition-colors",
+                "min-h-11 border px-3.5 font-mono text-[0.7rem] uppercase tracking-[0.12em] transition-colors max-md:shrink-0 max-md:whitespace-nowrap",
                 active === s.id ? "border-signal bg-signal text-asphalt" : "border-line text-muted hover:border-line-strong hover:text-fg",
               )}
             >
@@ -244,13 +247,13 @@ export function CarDiagram() {
       </div>
 
       {/* Detail panel */}
-      <div className="relative flex flex-col justify-between gap-8 border border-line bg-bg/60 p-6 backdrop-blur lg:p-8" aria-live="polite">
+      <div className="relative flex flex-col justify-between gap-8 border border-line bg-bg/60 p-6 backdrop-blur max-md:min-h-[17.5rem] max-md:gap-3 max-md:p-3.5 phone:backdrop-blur-none lg:p-8" aria-live="polite">
         <div key={current.id} className="anim-fade" style={{ ["--d" as string]: "-0.1s" }}>
           <p className="font-mono text-xs uppercase tracking-[0.16em] text-signal">{t("System {n} / {total}", { n: systems.indexOf(current) + 1, total: systems.length })}</p>
-          <h3 className="t-h3 mt-4 text-[2rem]">{current.label}</h3>
-          <p className="mt-4 leading-relaxed text-muted">{current.blurb}</p>
-          <p className="t-eyebrow mt-8 text-faint">{t("Watch for")}</p>
-          <ul className="mt-3 flex flex-col gap-2">
+          <h3 className="t-h3 mt-4 text-[2rem] max-md:mt-2 max-md:text-[1.5rem]">{current.label}</h3>
+          <p className="mt-4 leading-relaxed text-muted max-md:mt-2 max-md:text-[0.9375rem] max-md:leading-snug">{current.blurb}</p>
+          <p className="t-eyebrow mt-8 text-faint max-md:mt-3">{t("Watch for")}</p>
+          <ul className="mt-3 flex flex-col gap-2 max-md:mt-1.5 max-md:flex-row max-md:flex-wrap max-md:gap-x-3 max-md:gap-y-1">
             {current.watch.map((w) => (
               <li key={w} className="flex items-center gap-3 text-sm">
                 <span className="stripe !w-3" aria-hidden />
@@ -259,10 +262,10 @@ export function CarDiagram() {
             ))}
           </ul>
         </div>
-        <div className="flex items-end justify-between gap-4 border-t border-line pt-6">
+        <div className="flex items-end justify-between gap-4 border-t border-line pt-6 max-md:pt-3">
           <p>
             <span className="block font-mono text-[0.7rem] uppercase tracking-[0.14em] text-faint">{t("From")}</span>
-            <span className="font-display text-4xl font-extrabold [--wdth:80]">{current.from}</span>
+            <span className="font-display text-4xl font-extrabold [--wdth:80] max-md:text-[1.75rem]">{current.from}</span>
           </p>
           <Link href={`/services/${current.service}`} className="btn btn-signal group !min-h-11 !px-4">
             {t("Details")} <ArrowRight className="transition-transform group-hover:translate-x-1" />

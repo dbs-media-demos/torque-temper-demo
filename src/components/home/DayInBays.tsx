@@ -2,8 +2,9 @@
 
 import Image from "next/image";
 import { useRef } from "react";
-import { gsap, useGSAP, prefersReducedMotion } from "@/lib/gsap";
-import { dayInTheBays } from "@/content/general";
+import clsx from "clsx";
+import { useDeskFx, prefersReducedMotion } from "@/lib/gsap";
+import type { dayInTheBays } from "@/content/general";
 import { Eyebrow } from "@/components/ui/Bits";
 import { useBiz, useT } from "@/components/preview/BizContext";
 import { scrub } from "@/lib/biz";
@@ -27,7 +28,7 @@ const clock = (t: string, h24: boolean) => {
  * a native swipeable rail (scroll-snap) on touch. A two-post lift raises the car through the
  * day and lowers it at close, following the strip on desktop and the swipe on phones.
  */
-export function DayInBays() {
+export function DayInBays({ frames, className }: { frames: typeof dayInTheBays; className?: string }) {
   const biz = useBiz();
   const t = useT();
   const h24 = biz.lang === "sr";
@@ -37,8 +38,8 @@ export function DayInBays() {
   const root = useRef<HTMLElement>(null);
   const track = useRef<HTMLDivElement>(null);
 
-  useGSAP(
-    () => {
+  useDeskFx(
+    ({ gsap }) => {
       const el = root.current;
       const t = track.current;
       if (!el || !t || prefersReducedMotion()) return;
@@ -71,11 +72,11 @@ export function DayInBays() {
   );
 
   return (
-    <section ref={root} aria-labelledby="day-title" className="theme-dark relative overflow-hidden py-20 lg:flex lg:h-screen lg:flex-col lg:justify-center lg:py-0">
+    <section ref={root} aria-labelledby="day-title" className={clsx("theme-dark relative overflow-hidden py-20 desk:lg:flex desk:lg:h-screen desk:lg:flex-col desk:lg:justify-center desk:lg:py-0", className)}>
       <div className="wrap flex items-end justify-between gap-8">
         <div>
           <Eyebrow>{t("A day in the bays")}</Eyebrow>
-          <h2 id="day-title" className="t-h2 mt-5">
+          <h2 id="day-title" className="t-h2 mt-5 max-md:mt-3">
             {!biz.preview
               ? "7:30 to 6:00"
               : allDay
@@ -114,21 +115,21 @@ export function DayInBays() {
 
       <div
         ref={track}
-        className="no-scrollbar mt-12 flex snap-x snap-mandatory gap-4 overflow-x-auto px-[var(--gutter)] lg:mt-14 lg:w-max lg:snap-none lg:gap-6 lg:overflow-visible"
+        className="no-scrollbar mt-12 flex snap-x snap-mandatory gap-4 overflow-x-auto overscroll-x-contain px-[var(--gutter)] [scroll-padding-inline:var(--gutter)] [touch-action:pan-x_pan-y] max-md:gap-3 lg:mt-14 desk:lg:w-max desk:lg:snap-none desk:lg:gap-6 desk:lg:overflow-visible"
       >
-        {dayInTheBays.map((f, i) => (
-          <figure key={f.time} className="relative w-[78vw] shrink-0 snap-start sm:w-[46vw] lg:w-[34vw] xl:w-[30vw]">
-            <div className="relative aspect-[4/5] overflow-hidden bg-graphite lg:aspect-[5/6]" data-cursor="Drag">
-              <Image data-frame-img src={f.image} alt={t(f.alt)} fill sizes="(min-width: 1024px) 34vw, 78vw" quality={60} className="scale-[1.25] object-cover" />
-              <span className="absolute left-4 top-4 bg-asphalt/80 px-2.5 py-1.5 font-mono text-xs uppercase tracking-[0.14em] text-chalk backdrop-blur">
+        {frames.map((f, i) => (
+          <figure key={f.time} className="relative w-[62vw] shrink-0 snap-start sm:w-[46vw] lg:w-[34vw] xl:w-[30vw]">
+            <div className="relative aspect-[4/5] overflow-hidden bg-graphite max-sm:aspect-[3/2] lg:aspect-[5/6]" data-cursor="Drag">
+              <Image data-frame-img src={f.image} alt={t(f.alt)} fill sizes="(min-width: 1024px) 34vw, (min-width: 640px) 46vw, 62vw" quality={60} className="scale-[1.25] object-cover phone:scale-100" />
+              <span className="absolute left-4 top-4 bg-asphalt/80 px-2.5 py-1.5 font-mono text-xs uppercase tracking-[0.14em] text-chalk backdrop-blur phone:backdrop-blur-none max-md:left-2.5 max-md:top-2.5 max-md:text-[0.66rem]">
                 {t(f.time)}
               </span>
             </div>
-            <figcaption className="mt-5 flex gap-4">
+            <figcaption className="mt-5 flex gap-4 max-md:mt-3 max-md:gap-2.5">
               <span className="font-mono text-xs text-faint">0{i + 1}</span>
               <span>
                 <span className="t-h3 block">{t(f.title)}</span>
-                <span className="mt-2 block max-w-xs text-sm text-muted">{scrub(t(f.text), biz)}</span>
+                <span className="mt-2 block max-w-xs text-sm text-muted max-md:mt-1 max-md:leading-snug">{scrub(t(f.text), biz)}</span>
               </span>
             </figcaption>
           </figure>

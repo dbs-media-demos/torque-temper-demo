@@ -4,6 +4,7 @@ import { BizProvider } from "@/components/preview/BizContext";
 import { PreviewGuard } from "@/components/preview/PreviewGuard";
 import { SiteChrome } from "@/components/layout/SiteChrome";
 import { previewBiz } from "@/lib/preview";
+import { dictOf } from "@/lib/i18n";
 
 /**
  * A personalised preview made in the Scale by Noon CRM: this demo's homepage with a real
@@ -15,7 +16,7 @@ export default async function PreviewLayout({ children, params }: { children: Re
   const biz = await previewBiz(token);
   if (!biz) notFound();
   return (
-    <BizProvider biz={biz}>
+    <BizProvider biz={biz} dict={dictOf(biz)}>
       <SiteChrome biz={biz}>{children}</SiteChrome>
       <PreviewGuard />
     </BizProvider>

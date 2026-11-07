@@ -3,7 +3,7 @@
 import Image from "next/image";
 import { useRef, useState } from "react";
 import clsx from "clsx";
-import { gsap, ScrollTrigger, useGSAP, prefersReducedMotion } from "@/lib/gsap";
+import { useDeskFx, prefersReducedMotion } from "@/lib/gsap";
 import { Eyebrow } from "@/components/ui/Bits";
 import { Camera, Check, Shield } from "@/components/ui/Icons";
 import { useBiz, useT } from "@/components/preview/BizContext";
@@ -23,15 +23,15 @@ const msgStep = [0, 0, 0, 1, 1, 2];
  * Desktop pins the whole section: messages scrub in on the phone while the matching step
  * lights up and fills on the left. Phones reveal the messages on enter.
  */
-export function PhotoApproval() {
+export function PhotoApproval({ className }: { className?: string }) {
   const biz = useBiz();
   const t = useT();
   const root = useRef<HTMLElement>(null);
   // null = static layout (phones, reduced motion): every step shown in full.
   const [active, setActive] = useState<number | null>(null);
 
-  useGSAP(
-    () => {
+  useDeskFx(
+    ({ gsap, ScrollTrigger }) => {
       const el = root.current;
       if (!el || prefersReducedMotion()) return;
       const msgs = gsap.utils.toArray<HTMLElement>("[data-msg]", el);
@@ -83,20 +83,20 @@ export function PhotoApproval() {
   );
 
   return (
-    <section ref={root} aria-labelledby="photos-title" className="theme-chalk relative overflow-hidden py-24 lg:py-0">
+    <section ref={root} aria-labelledby="photos-title" className={clsx("theme-chalk relative overflow-hidden py-24 lg:py-0 phone:py-7", className)}>
       <div
         data-pin
-        className="wrap grid gap-16 lg:min-h-svh lg:grid-cols-[1.1fr_0.9fr] lg:items-center lg:gap-24 lg:pb-4 lg:pt-[calc(var(--header-h)+1rem)]"
+        className="wrap grid gap-16 max-md:gap-6 lg:min-h-svh lg:grid-cols-[1.1fr_0.9fr] lg:items-center lg:gap-24 lg:pb-4 lg:pt-[calc(var(--header-h)+1rem)]"
       >
         <div className="flex flex-col">
           <Eyebrow>{t("How we work")}</Eyebrow>
-          <h2 id="photos-title" className="t-h1 mt-6 max-w-[12ch] lg:text-[min(5.6vw,9svh)]">
+          <h2 id="photos-title" className="t-h1 mt-6 max-w-[12ch] max-md:mt-3 max-md:max-w-none max-md:text-[1.95rem] lg:text-[min(5.6vw,9svh)]">
             {t("Photos before")} <span className="text-signal">{t("any")}</span> {t("work.")}
           </h2>
-          <p className="t-lead mt-8 max-w-xl text-muted lg:mt-6">
+          <p className="t-lead mt-8 max-w-xl text-muted max-md:mt-3 lg:mt-6">
             {t("Most people dread the call from the mechanic because they can't see what's wrong. So we show you. Every recommendation arrives by text with photos, measurements and a price, and nothing gets done until you tap approve.")}
           </p>
-          <ol className="mt-12 grid gap-px bg-line sm:grid-cols-3 lg:mt-8 lg:max-w-xl lg:grid-cols-1 lg:gap-0 lg:bg-transparent">
+          <ol className="mt-12 grid gap-px bg-line max-md:mt-4 sm:grid-cols-3 lg:mt-8 lg:max-w-xl lg:grid-cols-1 lg:gap-0 lg:bg-transparent">
             {steps.map((s, i) => {
               const on = active === null || active === i;
               return (
@@ -104,7 +104,7 @@ export function PhotoApproval() {
                   key={s.title}
                   aria-current={active === i ? "step" : undefined}
                   className={clsx(
-                    "relative flex flex-col gap-3 bg-chalk p-6 transition-opacity duration-500 lg:gap-0 lg:bg-transparent lg:py-3.5 lg:pl-8 lg:pr-0",
+                    "relative flex flex-col gap-3 bg-chalk p-6 transition-opacity duration-500 max-md:gap-1 max-md:px-0 max-md:py-2 lg:gap-0 lg:bg-transparent lg:py-3.5 lg:pl-8 lg:pr-0",
                     !on && "lg:opacity-40",
                   )}
                 >
@@ -112,12 +112,12 @@ export function PhotoApproval() {
                   <span aria-hidden className="absolute inset-y-0 left-0 hidden w-[2px] bg-line lg:block">
                     <span data-fill className="block h-full w-full origin-top bg-signal" />
                   </span>
-                  <div className="flex flex-col gap-3 lg:flex-row lg:items-center lg:gap-4">
-                    <span className="flex items-center justify-between lg:contents">
+                  <div className="flex flex-col gap-3 max-md:flex-row max-md:items-center lg:flex-row lg:items-center lg:gap-4">
+                    <span className="flex items-center justify-between max-md:contents lg:contents">
                       <s.icon className="text-signal" width={22} height={22} />
-                      <span className="font-mono text-xs text-faint lg:order-first">0{i + 1}</span>
+                      <span className="font-mono text-xs text-faint max-md:order-first lg:order-first">0{i + 1}</span>
                     </span>
-                    <h3 className="t-h3 text-[1.25rem]">{t(s.title)}</h3>
+                    <h3 className="t-h3 text-[1.25rem] max-md:text-[1.1rem]">{t(s.title)}</h3>
                   </div>
                   <div className={clsx("grid transition-[grid-template-rows] duration-500 ease-[var(--ease-out-expo)]", on ? "grid-rows-[1fr]" : "grid-rows-[0fr]")}>
                     <p className="overflow-hidden text-sm leading-relaxed text-muted lg:pl-[4.25rem] lg:pt-2">{t(s.text)}</p>
@@ -131,8 +131,8 @@ export function PhotoApproval() {
         {/* Phone */}
         <div className="flex justify-center">
           <div className="relative w-full max-w-[360px] rounded-[2.6rem] bg-asphalt p-2.5 shadow-[0_40px_90px_-30px_rgba(14,15,17,0.55)]">
-            <div className="flex flex-col overflow-hidden rounded-[2.1rem] bg-[#141518] text-chalk lg:h-[min(680px,calc(100svh-var(--header-h)-3.25rem))]">
-              <div className="flex items-center gap-3 border-b border-white/10 px-5 pb-3 pt-5">
+            <div className="flex flex-col overflow-hidden rounded-[2.1rem] bg-[#141518] text-chalk [--signal-text:var(--signal)] lg:h-[min(680px,calc(100svh-var(--header-h)-3.25rem))] phone:!h-auto">
+              <div className="flex items-center gap-3 border-b border-white/10 px-5 pb-3 pt-5 max-md:px-4 max-md:pb-2.5 max-md:pt-3.5">
                 <span className="grid size-9 place-items-center rounded-full bg-signal font-display text-sm font-extrabold text-asphalt [--wdth:110]">{biz.preview ? initialsOf(biz.shortName) : "T&T"}</span>
                 <span className="flex flex-col leading-tight">
                   <span className="text-sm font-medium">{biz.preview ? biz.shortName : "Torque & Temper"}</span>
@@ -140,15 +140,15 @@ export function PhotoApproval() {
                 </span>
                 <span className="ml-auto font-mono text-[0.62rem] uppercase tracking-[0.14em] text-chalk/70">{t("9:42 am")}</span>
               </div>
-              <div className="min-h-0 flex-1 overflow-hidden px-3.5 py-4 text-[0.84rem] leading-snug">
-                <div data-thread className="relative flex flex-col gap-2.5">
+              <div className="min-h-0 flex-1 overflow-hidden px-3.5 py-4 text-[0.84rem] leading-snug max-md:py-3">
+                <div data-thread className="relative flex flex-col gap-2.5 max-md:gap-2">
                   <div data-msg className="shrink-0 max-w-[85%] self-start rounded-2xl rounded-bl-md bg-graphite-2 px-3.5 py-2.5">
                     {biz.preview
                       ? t("Hi Marisol, it's {name}. Your CR-V is on the lift. Here's what we found:", { name: biz.shortName })
                       : "Hi Marisol, it's Dana at Torque & Temper. Diego has your CR-V on the lift. Here's what he found:"}
                   </div>
                   <figure data-msg className="shrink-0 relative w-[78%] self-start overflow-hidden rounded-2xl rounded-bl-md">
-                    <Image src="/images/brake-rotor-red.jpg" alt={t("Photo sent to the customer: a worn front brake pad and rotor")} width={400} height={300} sizes="280px" className="h-36 w-full object-cover" quality={60} />
+                    <Image src="/images/brake-rotor-red.jpg" alt={t("Photo sent to the customer: a worn front brake pad and rotor")} width={400} height={300} sizes="280px" className="h-36 w-full object-cover max-md:h-24" quality={60} />
                     <figcaption className="absolute bottom-2 left-2 rounded bg-asphalt/85 px-2 py-1 font-mono text-[0.6rem] uppercase tracking-[0.12em]">
                       {t("Front pad")} · <span className="text-signal">{t("2.1 mm")}</span> / {t("new 10 mm")}
                     </figcaption>
@@ -175,14 +175,14 @@ export function PhotoApproval() {
                     {t("Done ✓ Test-drove 4 miles, quiet and smooth. Invoice $189.00, same as the quote.")}
                     <span
                       data-stamp
-                      className="absolute -right-3 -top-4 rotate-[-8deg] border-2 border-signal px-2 py-0.5 font-mono text-[0.6rem] font-medium uppercase tracking-[0.16em] text-signal"
+                      className="absolute -right-3 -top-4 rotate-[-8deg] border-2 border-signal px-2 py-0.5 font-mono text-[0.6rem] font-medium uppercase tracking-[0.16em] text-signal max-md:static max-md:mt-2 max-md:block max-md:w-fit"
                     >
                       {t("Invoice = quote")}
                     </span>
                   </div>
                 </div>
               </div>
-              <div className="mx-3.5 mb-4 flex items-center gap-2 rounded-full border border-white/10 px-4 py-2.5 text-[0.78rem] text-chalk/60">
+              <div className="mx-3.5 mb-4 flex items-center gap-2 rounded-full border border-white/10 px-4 py-2.5 text-[0.78rem] text-chalk/60 max-md:hidden">
                 {t("Text message")}
                 <span className="ml-auto size-6 rounded-full bg-signal/90" aria-hidden />
               </div>

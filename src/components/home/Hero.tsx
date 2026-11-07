@@ -2,30 +2,32 @@
 
 import { getImageProps } from "next/image";
 import { preload } from "react-dom";
+import clsx from "clsx";
 import { useEffect, useRef, useState } from "react";
-import { gsap, useGSAP, prefersReducedMotion } from "@/lib/gsap";
+import { useDeskFx, prefersReducedMotion, isPhone } from "@/lib/gsap";
 import { BookButton, CallButton, Stars } from "@/components/ui/Bits";
 import { OpenBadge } from "@/components/ui/OpenBadge";
 import { Google } from "@/components/ui/Icons";
 import { site } from "@/lib/site";
 import { useBiz, useT } from "@/components/preview/BizContext";
-import { num } from "@/lib/i18n";
+import { num } from "@/lib/t";
 
 const DESKTOP_MQ = "(min-width: 640px)";
 
-/** Art-directed poster: landscape frame on tablets/desktop, portrait frame on phones. Both preloaded by media query. */
+/** Art-directed poster: landscape frame on tablets/desktop, the car on the lift above the headline on phones. Both preloaded by media query. */
 function HeroPicture({ alt }: { alt: string }) {
   const common = { alt, sizes: "100vw" };
   const { props: desk } = getImageProps({ ...common, width: 1280, height: 720, quality: 75, src: "/images/hero-poster.jpg" });
-  const { props: mob } = getImageProps({ ...common, width: 720, height: 1280, quality: 75, src: "/images/hero-poster-portrait.jpg" });
+  // 75vw: phones get a sharp 2x-ish file (under 40 KB) rather than a slower 3x one
+  const { props: mob } = getImageProps({ alt, sizes: "75vw", width: 1125, height: 1033, quality: 75, src: "/images/hero-phone.jpg" });
   preload(desk.src, { as: "image", imageSrcSet: desk.srcSet, imageSizes: "100vw", media: DESKTOP_MQ, fetchPriority: "high" });
-  preload(mob.src, { as: "image", imageSrcSet: mob.srcSet, imageSizes: "100vw", media: "(max-width: 639px)", fetchPriority: "high" });
+  preload(mob.src, { as: "image", imageSrcSet: mob.srcSet, imageSizes: "75vw", media: "(max-width: 639px)", fetchPriority: "high" });
   const { srcSet: mobSrcSet, ...rest } = mob;
   return (
     <picture>
       <source media={DESKTOP_MQ} srcSet={desk.srcSet} sizes="100vw" />
       {/* eslint-disable-next-line jsx-a11y/alt-text -- alt comes from getImageProps */}
-      <img {...rest} srcSet={mobSrcSet} loading="eager" fetchPriority="high" className="absolute inset-0 size-full object-cover" />
+      <img {...rest} srcSet={mobSrcSet} loading="eager" fetchPriority="high" className="absolute inset-0 size-full object-cover max-sm:h-[21.5rem]" />
     </picture>
   );
 }
@@ -34,8 +36,10 @@ function HeroPicture({ alt }: { alt: string }) {
  * Lift-bay hero. The poster paints first (LCP); the graded video fades in once playing.
  * On desktop the section pins and "takes a photo": the frame shrinks into a viewfinder,
  * a shutter flash fires and a "photo sent" receipt appears. That's the shop's whole promise.
+ * Phones get the still: headline, rating and a Call button with the number all in the first
+ * screen, painted at once (no fades, no video), with the next section peeking in below.
  */
-export function Hero() {
+export function Hero({ className }: { className?: string }) {
   const biz = useBiz();
   const t = useT();
   const root = useRef<HTMLElement>(null);
@@ -44,23 +48,8 @@ export function Hero() {
 
   useEffect(() => {
     const conn = (navigator as Navigator & { connection?: { saveData?: boolean } }).connection;
-    if (prefersReducedMotion() || conn?.saveData) return;
+    if (prefersReducedMotion() || conn?.saveData || isPhone()) return;
     const start = () => setVideoOn(true);
-    // Phones: start the film on the first touch/scroll (or after 6 s) so it never competes with LCP.
-    if (window.matchMedia("(pointer: coarse)").matches) {
-      const events = ["touchstart", "scroll", "pointerdown"] as const;
-      const go = () => {
-        cleanup();
-        start();
-      };
-      const t = window.setTimeout(go, 6000);
-      const cleanup = () => {
-        window.clearTimeout(t);
-        events.forEach((e) => window.removeEventListener(e, go));
-      };
-      events.forEach((e) => window.addEventListener(e, go, { once: true, passive: true }));
-      return cleanup;
-    }
     // Desktop: defer the video until the page is idle.
     const w = window as Window & { requestIdleCallback?: (cb: () => void, o?: { timeout: number }) => number };
     if (w.requestIdleCallback) {
@@ -71,8 +60,8 @@ export function Hero() {
     return () => window.clearTimeout(t);
   }, []);
 
-  useGSAP(
-    () => {
+  useDeskFx(
+    ({ gsap }) => {
       const el = root.current;
       if (!el || prefersReducedMotion()) return;
       const mm = gsap.matchMedia();
@@ -96,12 +85,26 @@ export function Hero() {
     { scope: root },
   );
 
+  // Phones always say the service and the town: a tagline or a Serbian headline may not.
+  const townLine = biz.tagline
+    ? biz.tagline.toLowerCase().includes(biz.area.toLowerCase())
+      ? null
+      : t("Auto repair · {area}", { area: biz.area })
+    : t("in {area}", { area: biz.area }).includes(biz.area)
+      ? null
+      : biz.area;
+  const town = townLine && <span className="mt-2.5 hidden text-[0.48em] leading-none tracking-normal text-signal phone:block">{townLine}</span>;
+
   return (
-    <section ref={root} aria-labelledby="hero-title" className="theme-dark relative h-[100svh] min-h-[640px] overflow-hidden">
+    <section
+      ref={root}
+      aria-labelledby="hero-title"
+      className={clsx("theme-dark relative h-[100svh] min-h-[640px] overflow-hidden phone:flex phone:h-auto phone:min-h-[min(76svh,39rem)] phone:flex-col", className)}
+    >
       {/* Media frame */}
       <div data-frame className="absolute inset-0 overflow-hidden">
-        <div data-media className="absolute inset-0 [animation:hero-zoom_2.4s_var(--ease-out-expo)_both]">
-          <HeroPicture alt={t("Inside the {shop} shop: a car in the bay while a technician works at the bench", { shop: biz.preview ? biz.shortName : "Torque & Temper" })} />
+        <div data-media className="absolute inset-0 [animation:hero-zoom_2.4s_var(--ease-out-expo)_both] phone:animate-none">
+          <HeroPicture alt={t("Inside the {shop} shop: a car up on the lift in the bay", { shop: biz.preview ? biz.shortName : "Torque & Temper" })} />
           {videoOn && (
             <video
               className="absolute inset-0 size-full object-cover transition-opacity duration-1000"
@@ -114,13 +117,12 @@ export function Hero() {
               aria-hidden
               onPlaying={() => setPlaying(true)}
             >
-              <source src="/video/hero-portrait.mp4" type="video/mp4" media="(max-width: 639px)" />
               <source src="/video/hero.mp4" type="video/mp4" />
             </video>
           )}
         </div>
-        <div className="absolute inset-0 bg-gradient-to-t from-asphalt via-asphalt/35 to-asphalt/40" />
-        <div className="absolute inset-0 bg-gradient-to-r from-asphalt/70 via-transparent to-transparent" />
+        <div className="absolute inset-0 bg-gradient-to-t from-asphalt via-asphalt/35 to-asphalt/40 max-md:from-[44%] max-md:via-asphalt/55 max-md:via-[60%] max-md:to-transparent" />
+        <div className="absolute inset-0 bg-gradient-to-r from-asphalt/70 via-transparent to-transparent max-md:hidden" />
 
         {/* Blueprint callouts */}
         <div data-callouts aria-hidden className="pointer-events-none absolute inset-0 hidden md:block">
@@ -139,7 +141,7 @@ export function Hero() {
         </div>
 
         {/* Viewfinder brackets + shutter flash (desktop scroll scene) */}
-        <div data-brackets aria-hidden className="pointer-events-none absolute inset-[9%_7%_17%_38%] opacity-0">
+        <div data-brackets aria-hidden className="pointer-events-none absolute inset-[9%_7%_17%_38%] opacity-0 phone:hidden">
           {["left-0 top-0 border-l-2 border-t-2", "right-0 top-0 border-r-2 border-t-2", "bottom-0 left-0 border-b-2 border-l-2", "bottom-0 right-0 border-b-2 border-r-2"].map((c) => (
             <span key={c} className={`absolute size-10 border-signal ${c}`} />
           ))}
@@ -151,8 +153,8 @@ export function Hero() {
       <div data-flash aria-hidden className="pointer-events-none absolute inset-0 bg-white opacity-0" />
 
       {/* Copy */}
-      <div data-copy className="wrap relative flex h-full flex-col justify-end pb-24 pt-[calc(var(--header-h)+2rem)] md:pb-14">
-        <p className="anim-fade t-eyebrow mb-6 flex items-center gap-3 text-chalk/80" style={{ ["--d" as string]: "0.1s" }}>
+      <div data-copy className="wrap relative flex h-full flex-col justify-end pb-24 pt-[calc(var(--header-h)+2rem)] md:pb-14 phone:h-auto phone:flex-1 phone:pb-5 phone:pt-[calc(var(--header-h)+3.25rem)]">
+        <p className="anim-fade t-eyebrow mb-6 flex items-center gap-3 text-chalk/80 max-md:mb-3 max-md:gap-2 max-md:text-[0.625rem] max-md:tracking-[0.1em]" style={{ ["--d" as string]: "0.1s" }}>
           <span className="stripe" aria-hidden />
           {biz.preview ? (
             <span className="min-w-0 truncate">{[biz.name, [biz.address.city, biz.address.region].filter(Boolean).join(", ")].filter(Boolean).join(" · ")}</span>
@@ -161,42 +163,55 @@ export function Hero() {
           )}
         </p>
         {biz.tagline ? (
-          <h1 id="hero-title" className="t-display anim-wdth max-w-[16ch] text-chalk !text-[clamp(2.8rem,7vw,8rem)]">
+          <h1 id="hero-title" className="t-display anim-wdth max-w-[16ch] text-chalk !text-[clamp(2.8rem,7vw,8rem)] [overflow-wrap:anywhere] max-md:!text-[2.6rem]">
             {biz.tagline}
             <span className="text-signal">.</span>
+            {town}
           </h1>
         ) : (
-          <h1 id="hero-title" className="t-display anim-wdth text-chalk !text-[clamp(3.1rem,8.2vw,9.5rem)]">
+          <h1 id="hero-title" className="t-display anim-wdth text-chalk !text-[clamp(3.1rem,8.2vw,9.5rem)] [overflow-wrap:anywhere] max-md:!text-[min(2.85rem,12.1vw)]">
             <span className="block">{t("Honest")}</span>
             <span className="block">{t("auto repair")}</span>
             <span className="block">
               {t("in {area}", { area: biz.area })}<span className="text-signal">.</span>
             </span>
+            {town}
           </h1>
         )}
 
-        <div data-lead className="mt-8 grid gap-6 md:mt-10 md:grid-cols-[minmax(0,34rem)_auto] md:items-end md:justify-between">
-          <div className="anim-fade" style={{ ["--d" as string]: "0.35s" }}>
-            <p className="t-lead max-w-xl text-chalk/85">
+        <div data-lead className="mt-8 grid gap-6 md:mt-10 md:grid-cols-[minmax(0,34rem)_auto] md:items-end md:justify-between max-md:mt-3 max-md:gap-3">
+          <div className="anim-fade max-md:order-2" style={{ ["--d" as string]: "0.35s" }}>
+            <p className="t-lead max-w-xl text-chalk/85 max-md:text-[0.9375rem] max-md:leading-snug">
               {t("We text you photos of the problem before we touch a wrench. You approve every dollar, and the invoice matches the quote.")}
             </p>
-            <div className="mt-7 flex flex-wrap items-center gap-3">
-              <BookButton />
-              <CallButton className="hidden sm:inline-flex" />
+            <div className="mt-7 flex flex-wrap items-center gap-3 max-md:mt-3 max-md:grid max-md:grid-cols-[minmax(0,1fr)_auto] max-md:gap-2">
+              <BookButton
+                wrapClassName={clsx("inline-block", biz.phone ? "max-md:order-2" : "max-md:col-span-2")}
+                className={clsx("max-md:w-full max-md:!px-4", biz.phone && "max-md:!bg-white/10 max-md:!text-chalk")}
+              >
+                <span className="max-md:hidden">{t("Book a repair")}</span>
+                <span className="md:hidden">{t("Book")}</span>
+              </BookButton>
+              {/* On phones Call leads and shows the number; the bottom bar takes over once this scrolls away */}
+              <CallButton
+                id="hero-call"
+                wrapClassName="inline-block max-md:order-1 max-md:block"
+                className="hidden sm:inline-flex max-md:!flex max-md:w-full max-md:!bg-signal max-md:!px-3 max-md:!text-asphalt max-md:!shadow-none max-md:tracking-[0.06em]"
+              />
             </div>
           </div>
-          <div className="anim-fade flex flex-col gap-3 md:items-end" style={{ ["--d" as string]: "0.55s" }}>
+          <div className="anim-fade flex flex-col gap-3 md:items-end max-md:order-1 max-md:flex-row max-md:flex-wrap max-md:items-center max-md:gap-x-3 max-md:gap-y-1.5" style={{ ["--d" as string]: "0.55s" }}>
             {biz.rating && (
               <>
-                <div className="flex items-center gap-3">
+                <div className="flex items-center gap-3 max-md:gap-2">
                   <Google />
-                  <span className="font-display text-3xl font-extrabold [--wdth:90]">{num(biz, biz.rating.value)}</span>
+                  <span className="font-display text-3xl font-extrabold [--wdth:90] max-md:text-2xl">{num(biz, biz.rating.value)}</span>
                   <Stars value={biz.rating.value} />
                 </div>
-                <p className="font-mono text-[0.72rem] uppercase tracking-[0.14em] text-chalk/70">{t("{count} Google reviews", { count: biz.rating.count })}</p>
+                <p className="font-mono text-[0.72rem] uppercase tracking-[0.14em] text-chalk/70 max-md:text-[0.66rem] max-md:tracking-[0.08em]">{t("{count} Google reviews", { count: biz.rating.count })}</p>
               </>
             )}
-            <OpenBadge className="text-chalk/80" />
+            <OpenBadge className="text-chalk/80 max-md:w-full max-md:min-w-0 max-md:text-[0.66rem] max-md:tracking-[0.08em]" />
           </div>
         </div>
       </div>
@@ -214,7 +229,7 @@ export function Hero() {
         </p>
       </div>
 
-      <div aria-hidden className="absolute bottom-6 left-1/2 hidden -translate-x-1/2 flex-col items-center gap-2 md:flex">
+      <div aria-hidden className="absolute bottom-6 left-1/2 hidden -translate-x-1/2 flex-col items-center gap-2 desk:flex">
         <span className="scroll-hint h-10 w-px bg-chalk/50" />
       </div>
     </section>

@@ -1,4 +1,5 @@
 import Link from "next/link";
+import clsx from "clsx";
 import { Eyebrow } from "@/components/ui/Bits";
 import { Odometer } from "@/components/ui/Odometer";
 import { Reveal } from "@/components/ui/Reveal";
@@ -19,23 +20,23 @@ const popular = [
 ];
 
 /** Transparent pricing: the price board from the shop wall, plus the 24/24 warranty seal. */
-export function PriceWall({ biz = defaultBiz }: { biz?: Biz }) {
+export function PriceWall({ biz = defaultBiz, className }: { biz?: Biz; className?: string }) {
   const t = tOf(biz);
   return (
-    <section aria-labelledby="prices-title" className="theme-chalk overflow-x-clip py-24 lg:py-32">
+    <section aria-labelledby="prices-title" className={clsx("theme-chalk overflow-x-clip py-24 lg:py-32", className)}>
       <div className="wrap grid gap-16 lg:grid-cols-[1fr_1.25fr] lg:gap-24">
-        <div className="flex flex-col">
+        <div className="relative flex flex-col">
           <Eyebrow>{t("Upfront prices")}</Eyebrow>
-          <h2 id="prices-title" className="t-h2 mt-5 max-w-[12ch]">
+          <h2 id="prices-title" className="t-h2 mt-5 max-w-[12ch] max-md:mt-3 max-md:min-h-[5.5rem]">
             {t("The price on the wall is the price you pay.")}
           </h2>
-          <p className="t-lead mt-8 max-w-lg text-muted">
+          <p className="t-lead mt-8 max-w-lg text-muted max-md:mt-3">
             {t("Prices for the jobs we do every day, posted where you can see them. Anything bigger gets a written quote with photos before we start.")}
           </p>
 
           {/* Warranty seal, cut like a tyre: tread on the rim, the terms on the sidewall */}
-          <RollIn className="relative mt-14 grid size-64 place-items-center self-start rounded-full md:size-72">
-            <svg viewBox="0 0 200 200" className="absolute inset-0 size-full animate-[spin_40s_linear_infinite]" aria-hidden>
+          <RollIn className="relative mt-14 grid size-64 place-items-center self-start rounded-full md:size-72 max-md:!absolute max-md:-top-1 max-md:right-0 max-md:!mt-0 max-md:size-[7.25rem]">
+            <svg viewBox="0 0 200 200" className="absolute inset-0 size-full animate-[spin_40s_linear_infinite] phone:animate-none" aria-hidden>
               <defs>
                 <path id="seal" d="M100 100 m-82 0 a82 82 0 1 1 164 0 a82 82 0 1 1 -164 0" />
                 <linearGradient id="heat" x1="0" x2="1" y1="0" y2="1">
@@ -56,12 +57,12 @@ export function PriceWall({ biz = defaultBiz }: { biz?: Biz }) {
               </text>
             </svg>
             <div className="text-center">
-              <p className="flex items-baseline justify-center font-display text-7xl font-black leading-none [--wdth:70]">
+              <p className="flex items-baseline justify-center font-display text-7xl font-black leading-none [--wdth:70] max-md:text-[1.6rem]">
                 <Odometer value="24" />
                 <span className="text-signal">/</span>
                 <Odometer value="24" delay={0.2} />
               </p>
-              <p className="mt-2 font-mono text-[0.68rem] uppercase tracking-[0.18em] text-muted">{t("Warranty")}</p>
+              <p className="mt-2 font-mono text-[0.68rem] uppercase tracking-[0.18em] text-muted max-md:mt-0.5 max-md:text-[0.5rem] max-md:tracking-[0.08em]">{t("Warranty")}</p>
             </div>
           </RollIn>
         </div>
@@ -70,16 +71,16 @@ export function PriceWall({ biz = defaultBiz }: { biz?: Biz }) {
           <Reveal stagger={0.05} as="ul" className="border-t border-fg">
             {popular.map((p) => (
               <li key={p.job} className="border-b border-line">
-                <Link href={`/services/${p.slug}`} className="group flex items-baseline gap-4 py-5">
-                  <span className="text-lg transition-colors group-hover:text-signal">{t(p.job)}</span>
+                <Link href={`/services/${p.slug}`} className="group flex items-baseline gap-4 py-5 max-md:gap-2 max-md:py-2">
+                  <span className="text-lg transition-colors group-hover:text-signal max-md:text-[0.9375rem] max-md:leading-snug">{t(p.job)}</span>
                   <span aria-hidden className="mb-1.5 flex-1 border-b border-dotted border-line-strong" />
-                  <span className="font-mono text-lg">{t(p.price)}</span>
+                  <span className="font-mono text-lg max-md:whitespace-nowrap max-md:text-[0.8125rem]">{t(p.price)}</span>
                   <ArrowUpRight className="self-center text-faint transition-colors group-hover:text-signal" />
                 </Link>
               </li>
             ))}
           </Reveal>
-          <p className="mt-6 text-sm text-muted">
+          <p className="mt-6 text-sm text-muted max-md:mt-3 max-md:text-xs">
             {t("*Diagnosis credited toward the repair. Prices for most cars and light trucks; European and heavy-duty vehicles may vary. Financing: 0% for 6 months on repairs over $500, with approved credit.")}
           </p>
         </div>

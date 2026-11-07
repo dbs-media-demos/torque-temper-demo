@@ -3,7 +3,7 @@
 import { useEffect } from "react";
 import { usePathname } from "next/navigation";
 import type Lenis from "lenis";
-import { gsap, ScrollTrigger, prefersReducedMotion, isTouch } from "@/lib/gsap";
+import { loadGsap, prefersReducedMotion, isPhone, type GsapKit } from "@/lib/gsap";
 
 declare global {
   interface Window {
@@ -11,27 +11,29 @@ declare global {
   }
 }
 
-/** Lenis smooth scrolling on desktop, driven by GSAP's ticker so ScrollTrigger stays in sync. */
+/** Lenis smooth scrolling on desktop only, driven by GSAP's ticker so ScrollTrigger stays in sync. */
 export function SmoothScroll() {
   const pathname = usePathname();
 
   useEffect(() => {
-    if (prefersReducedMotion() || isTouch()) return;
+    if (prefersReducedMotion() || isPhone()) return;
     let lenis: Lenis | null = null;
     let dead = false;
+    let kit: GsapKit | undefined;
     const tick = (time: number) => lenis?.raf(time * 1000);
     // Loaded after hydration: desktop-only, never on the critical path.
-    import("lenis").then(({ default: L }) => {
+    Promise.all([import("lenis"), loadGsap()]).then(([{ default: L }, k]) => {
       if (dead) return;
+      kit = k;
       lenis = new L({ lerp: 0.1, anchors: { offset: -80 } });
       window.__lenis = lenis;
-      lenis.on("scroll", ScrollTrigger.update);
-      gsap.ticker.add(tick);
-      gsap.ticker.lagSmoothing(0);
+      lenis.on("scroll", k.ScrollTrigger.update);
+      k.gsap.ticker.add(tick);
+      k.gsap.ticker.lagSmoothing(0);
     });
     return () => {
       dead = true;
-      gsap.ticker.remove(tick);
+      kit?.gsap.ticker.remove(tick);
       lenis?.destroy();
       delete window.__lenis;
     };
@@ -39,7 +41,8 @@ export function SmoothScroll() {
 
   useEffect(() => {
     window.__lenis?.resize();
-    const id = window.setTimeout(() => ScrollTrigger.refresh(), 400);
+    if (isPhone() || prefersReducedMotion()) return;
+    const id = window.setTimeout(() => loadGsap().then(({ ScrollTrigger }) => ScrollTrigger.refresh()), 400);
     return () => window.clearTimeout(id);
   }, [pathname]);
 

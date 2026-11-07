@@ -1,6 +1,7 @@
 import { PageShell } from "@/components/layout/PageShell";
 import { PageHero } from "@/components/sections/PageHero";
 import { AreaMap } from "@/components/sections/AreaMap";
+import { mapAreas } from "@/content/areas";
 import { ContactForm } from "@/components/interactive/ContactForm";
 import { OpenBadge } from "@/components/ui/OpenBadge";
 import { CallButton, BookButton } from "@/components/ui/Bits";
@@ -59,7 +60,7 @@ export default function ContactPage() {
               ].map(([k, v]) => (
                 <div key={k as string} className="bg-bg p-5">
                   <dt className="font-mono text-[0.68rem] uppercase tracking-[0.14em] text-faint">{k}</dt>
-                  <dd className="mt-2">{v}</dd>
+                  <dd className="mt-2 max-md:[overflow-wrap:anywhere]">{v}</dd>
                 </div>
               ))}
             </dl>
@@ -83,7 +84,7 @@ export default function ContactPage() {
           </div>
           <div className="flex flex-col gap-10">
             <div className="theme-chalk p-4 md:p-6">
-              <AreaMap />
+              <AreaMap areas={mapAreas} />
             </div>
             <div>
               <h2 className="t-h3">Send a message</h2>

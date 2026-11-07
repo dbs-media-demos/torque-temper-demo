@@ -1,6 +1,5 @@
 import type { Metadata, Viewport } from "next";
 import "./globals.css";
-import { fontVariables } from "@/lib/fonts";
 import { noindex, site, siteUrl } from "@/lib/site";
 import { SmoothScroll } from "@/components/layout/SmoothScroll";
 import { Cursor } from "@/components/layout/Cursor";
@@ -24,7 +23,7 @@ export const viewport: Viewport = {
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {
   return (
-    <html lang="en-US" className={fontVariables} suppressHydrationWarning>
+    <html lang="en-US" suppressHydrationWarning>
       <body className="theme-dark min-h-screen">
         <a href="#main" className="btn btn-signal fixed left-4 top-4 z-[300] -translate-y-24 focus:translate-y-0">
           Skip to content

@@ -2,7 +2,7 @@
 
 import { useRef, type CSSProperties, type ElementType, type ReactNode } from "react";
 import clsx from "clsx";
-import { gsap, ScrollTrigger, useGSAP, prefersReducedMotion, belowFold, loadSplitText } from "@/lib/gsap";
+import { useDeskFx, prefersReducedMotion, belowFold } from "@/lib/gsap";
 
 /*
  * Scroll-driven reveals.
@@ -27,8 +27,8 @@ type SplitProps = {
 export function SplitReveal({ children, as: Tag = "h2", className, delay = 0, immediate, stagger = 0.09, id }: SplitProps) {
   const ref = useRef<HTMLElement>(null);
 
-  useGSAP(
-    () => {
+  useDeskFx(
+    ({ gsap, loadSplitText }) => {
       const el = ref.current;
       if (!el || immediate || prefersReducedMotion() || !belowFold(el)) return;
       gsap.set(el, { opacity: 0 });
@@ -84,8 +84,8 @@ type RevealProps = {
 export function Reveal({ children, as: Tag = "div", className, delay = 0, y = 40, stagger, immediate }: RevealProps) {
   const ref = useRef<HTMLElement>(null);
 
-  useGSAP(
-    () => {
+  useDeskFx(
+    ({ gsap, ScrollTrigger }) => {
       const el = ref.current;
       if (!el || immediate || prefersReducedMotion() || !belowFold(el)) return;
       const targets = stagger ? Array.from(el.children) : [el];
@@ -111,8 +111,8 @@ export function Reveal({ children, as: Tag = "div", className, delay = 0, y = 40
 export function ScrubWords({ text, className, as: Tag = "p", highlight = [] }: { text: string; className?: string; as?: ElementType; highlight?: string[] }) {
   const ref = useRef<HTMLElement>(null);
 
-  useGSAP(
-    () => {
+  useDeskFx(
+    ({ gsap }) => {
       const el = ref.current;
       if (!el || prefersReducedMotion()) return;
       const words = el.querySelectorAll<HTMLElement>("[data-w]:not(.text-signal)");
@@ -141,8 +141,8 @@ export function Parallax({ children, className, amount = 12, reveal = true }: { 
   const positioned = (className ?? "").split(/\s+/).some((c) => c === "absolute" || c === "fixed");
   const ref = useRef<HTMLDivElement>(null);
 
-  useGSAP(
-    () => {
+  useDeskFx(
+    ({ gsap }) => {
       const el = ref.current;
       const inner = el?.firstElementChild as HTMLElement | null;
       if (!el || !inner || prefersReducedMotion()) return;
@@ -173,8 +173,8 @@ export function Parallax({ children, className, amount = 12, reveal = true }: { 
 export function DoorReveal({ children, className, slats = 7 }: { children: ReactNode; className?: string; slats?: number }) {
   const ref = useRef<HTMLDivElement>(null);
 
-  useGSAP(
-    () => {
+  useDeskFx(
+    ({ gsap, ScrollTrigger }) => {
       const el = ref.current;
       if (!el || prefersReducedMotion() || !belowFold(el)) return;
       const bars = el.querySelectorAll<HTMLElement>("[data-slat]");

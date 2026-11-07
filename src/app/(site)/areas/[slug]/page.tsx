@@ -11,7 +11,7 @@ import { BookButton, CallButton } from "@/components/ui/Bits";
 import { Reveal, ScrubWords } from "@/components/ui/Reveal";
 import { ArrowUpRight } from "@/components/ui/Icons";
 import { JsonLd } from "@/components/seo/JsonLd";
-import { areas, areaBySlug } from "@/content/areas";
+import { areas, areaBySlug, mapAreas } from "@/content/areas";
 import { services } from "@/content/services";
 import { reviews } from "@/content/reviews";
 import { buildMetadata } from "@/lib/seo";
@@ -97,7 +97,7 @@ export default async function AreaPage({ params }: { params: Promise<{ slug: str
             </p>
             <p className="mt-3 text-sm text-muted">Roads we see every day: {a.roads.join(", ")}.</p>
           </div>
-          <AreaMap highlight={a.slug} />
+          <AreaMap areas={mapAreas} highlight={a.slug} />
         </div>
       </section>
 

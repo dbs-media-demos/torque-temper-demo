@@ -1,8 +1,8 @@
 "use client";
 
-import { useRef, type ReactNode } from "react";
+import { useEffect, useRef, type ReactNode } from "react";
 import clsx from "clsx";
-import { gsap, ScrollTrigger, useGSAP, prefersReducedMotion, belowFold } from "@/lib/gsap";
+import { useDeskFx, prefersReducedMotion, belowFold, isPhone } from "@/lib/gsap";
 
 /*
  * Small shop-floor moments, one per homepage section. All decorative (aria-hidden), all
@@ -37,8 +37,8 @@ export function CarShape({ brake }: { brake?: boolean }) {
 export function Ratchet({ className }: { className?: string }) {
   const ref = useRef<SVGSVGElement>(null);
 
-  useGSAP(
-    () => {
+  useDeskFx(
+    ({ gsap, ScrollTrigger }) => {
       const el = ref.current;
       if (!el || prefersReducedMotion()) return;
       const head = el.querySelector("[data-head]");
@@ -99,8 +99,8 @@ export function RatingGauge({ value, className }: { value: number; className?: s
   const ref = useRef<SVGSVGElement>(null);
   const angle = (v: number) => -90 + (Math.min(Math.max(v, 0), 5) / 5) * 180;
 
-  useGSAP(
-    () => {
+  useDeskFx(
+    ({ gsap, ScrollTrigger }) => {
       const el = ref.current;
       if (!el || prefersReducedMotion()) return;
       const needle = el.querySelector("[data-needle]");
@@ -118,6 +118,32 @@ export function RatingGauge({ value, className }: { value: number; className?: s
     },
     { scope: ref },
   );
+
+  // Phones, the niche touch: the same sweep once, without GSAP, starting from the resting needle.
+  useEffect(() => {
+    const el = ref.current;
+    const needle = el?.querySelector<SVGGElement>("[data-needle]");
+    if (!el || !needle || !isPhone() || prefersReducedMotion()) return;
+    const rest = `rotate(${angle(value)}deg)`;
+    const io = new IntersectionObserver(
+      ([entry]) => {
+        if (!entry.isIntersecting) return;
+        io.disconnect();
+        needle.style.transformOrigin = "50px 50px";
+        needle.animate(
+          [
+            { transform: rest, easing: "cubic-bezier(0.5, 0, 0.75, 0)" },
+            { transform: "rotate(90deg)", offset: 0.34, easing: "cubic-bezier(0.16, 1, 0.3, 1)" },
+            { transform: rest },
+          ],
+          { duration: 1500 },
+        );
+      },
+      { threshold: 1 },
+    );
+    io.observe(el);
+    return () => io.disconnect();
+  }, [value]);
 
   return (
     <svg ref={ref} viewBox="0 0 100 58" className={className} aria-hidden>
@@ -141,8 +167,8 @@ export function RatingGauge({ value, className }: { value: number; className?: s
 export function DriveIn({ className }: { className?: string }) {
   const ref = useRef<HTMLDivElement>(null);
 
-  useGSAP(
-    () => {
+  useDeskFx(
+    ({ gsap, ScrollTrigger }) => {
       const el = ref.current;
       if (!el || prefersReducedMotion() || !belowFold(el)) return;
       const car = el.querySelector<HTMLElement>("[data-car]");
@@ -193,8 +219,8 @@ export function DriveIn({ className }: { className?: string }) {
 export function RollIn({ children, className }: { children: ReactNode; className?: string }) {
   const ref = useRef<HTMLDivElement>(null);
 
-  useGSAP(
-    () => {
+  useDeskFx(
+    ({ gsap, ScrollTrigger }) => {
       const el = ref.current;
       if (!el || prefersReducedMotion() || !belowFold(el)) return;
       const distance = Math.min(el.getBoundingClientRect().left + el.offsetWidth, window.innerWidth * 0.6);
@@ -227,7 +253,7 @@ export function WarningLamp({ className }: { className?: string }) {
       viewBox="0 0 48 32"
       aria-hidden
       className={clsx(
-        "text-[#ffb020] transition-[color,filter] duration-500 [filter:drop-shadow(0_0_10px_rgba(255,176,32,0.75))] animate-[lamp_2.8s_ease-in-out_infinite]",
+        "text-[#ffb020] transition-[color,filter] duration-500 [filter:drop-shadow(0_0_10px_rgba(255,176,32,0.75))] animate-[lamp_2.8s_ease-in-out_infinite] phone:animate-none",
         "group-has-[a:hover]/cta:animate-none group-has-[a:hover]/cta:text-chalk/25 group-has-[a:hover]/cta:[filter:none]",
         "group-has-[a:focus-visible]/cta:animate-none group-has-[a:focus-visible]/cta:text-chalk/25 group-has-[a:focus-visible]/cta:[filter:none]",
         className,

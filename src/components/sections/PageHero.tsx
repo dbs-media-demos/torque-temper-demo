@@ -29,17 +29,17 @@ export function PageHero({
   compact?: boolean;
 }) {
   return (
-    <section className={clsx("theme-dark relative overflow-hidden", compact ? "pt-[calc(var(--header-h)+3rem)]" : "flex min-h-[78svh] items-end pt-[calc(var(--header-h)+3rem)]")}>
+    <section className={clsx("theme-dark relative overflow-hidden", compact ? "pt-[calc(var(--header-h)+3rem)]" : "flex min-h-[78svh] items-end pt-[calc(var(--header-h)+3rem)] max-md:min-h-0")}>
       {image && (
         <>
-          <div className="absolute inset-0 [animation:hero-zoom_2.4s_var(--ease-out-expo)_both]">
+          <div className="absolute inset-0 [animation:hero-zoom_2.4s_var(--ease-out-expo)_both] phone:animate-none">
             <Image src={image} alt={imageAlt ?? ""} fill loading="eager" fetchPriority="high" sizes="100vw" quality={70} className="object-cover" />
           </div>
           <div className="absolute inset-0 bg-gradient-to-t from-asphalt via-asphalt/70 to-asphalt/45" />
           <div className="absolute inset-0 bg-gradient-to-r from-asphalt/80 via-asphalt/20 to-transparent" />
         </>
       )}
-      <div className="wrap relative w-full pb-14 md:pb-20">
+      <div className="wrap relative w-full pb-14 max-md:pb-8 md:pb-20">
         <Breadcrumbs items={crumbs} className="anim-fade" />
         <div className={clsx("mt-10 grid gap-10", aside && "lg:grid-cols-[1fr_24rem] lg:items-end")}>
           <div>

@@ -7,7 +7,7 @@ import { CtaBand } from "@/components/sections/CtaBand";
 import { Reveal } from "@/components/ui/Reveal";
 import { ArrowUpRight } from "@/components/ui/Icons";
 import { JsonLd } from "@/components/seo/JsonLd";
-import { areas } from "@/content/areas";
+import { areas, mapAreas } from "@/content/areas";
 import { buildMetadata } from "@/lib/seo";
 import { graph, itemListSchema, webPageSchema } from "@/lib/schema";
 
@@ -39,7 +39,7 @@ export default function AreasPage() {
       />
       <section aria-labelledby="areas-list" className="theme-chalk py-20 lg:py-28">
         <div className="wrap grid gap-14 lg:grid-cols-[1.1fr_0.9fr] lg:items-center">
-          <AreaMap />
+          <AreaMap areas={mapAreas} />
           <div>
             <h2 id="areas-list" className="t-h2">
               Drive times

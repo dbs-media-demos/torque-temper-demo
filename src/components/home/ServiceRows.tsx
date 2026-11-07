@@ -4,7 +4,7 @@ import Image from "next/image";
 import Link from "next/link";
 import { useRef, useState } from "react";
 import clsx from "clsx";
-import { gsap, useGSAP, isTouch, prefersReducedMotion } from "@/lib/gsap";
+import { useDeskFx, isTouch, prefersReducedMotion } from "@/lib/gsap";
 import { ArrowUpRight } from "@/components/ui/Icons";
 import type { Service } from "@/content/services";
 import { useT } from "@/components/preview/BizContext";
@@ -13,14 +13,14 @@ import { useT } from "@/components/preview/BizContext";
  * Service index as big typographic rows. On desktop a photo follows the cursor and
  * swaps per row; on touch each row carries its own thumbnail.
  */
-export function ServiceRows({ items }: { items: Service[] }) {
+export function ServiceRows({ items }: { items: Pick<Service, "slug" | "image" | "word" | "eyebrow" | "priceFrom" | "priceUnit" | "spec">[] }) {
   const t = useT();
   const root = useRef<HTMLDivElement>(null);
   const float = useRef<HTMLDivElement>(null);
   const [active, setActive] = useState<number | null>(null);
 
-  useGSAP(
-    () => {
+  useDeskFx(
+    ({ gsap }) => {
       const el = root.current;
       const f = float.current;
       if (!el || !f || isTouch() || prefersReducedMotion()) return;
@@ -52,21 +52,26 @@ export function ServiceRows({ items }: { items: Service[] }) {
               onFocus={() => setActive(i)}
               onBlur={() => setActive(null)}
               data-cursor="Open"
-              className="group relative grid grid-cols-[auto_1fr_auto] items-center gap-4 py-5 md:grid-cols-[4rem_1fr_14rem_12rem_auto] md:gap-8 md:py-7"
+              className="group relative grid grid-cols-[auto_1fr_auto] items-center gap-4 py-5 md:grid-cols-[4rem_1fr_14rem_12rem_auto] md:gap-8 md:py-7 max-md:gap-2.5 max-md:py-1.5"
             >
               <span className="font-mono text-xs text-faint">0{i + 1}</span>
-              <span className="flex items-center gap-4">
-                <span className="relative size-14 shrink-0 overflow-hidden md:hidden">
+              <span className="flex min-w-0 items-center gap-4 max-md:gap-3">
+                <span className="relative size-14 shrink-0 overflow-hidden md:hidden max-md:size-10">
                   <Image src={s.image} alt="" fill sizes="56px" className="object-cover" quality={60} />
                 </span>
-                <span
-                  className={clsx(
-                    "font-display text-[clamp(1.9rem,4.6vw,4.4rem)] font-extrabold uppercase leading-[0.9] transition-[color,--wdth] duration-700 ease-[var(--ease-out-expo)]",
-                    active === i ? "text-signal [--wdth:118]" : "[--wdth:74]",
-                    active !== null && active !== i && "md:text-faint",
-                  )}
-                >
-                  {s.word}
+                <span className="min-w-0">
+                  <span
+                    className={clsx(
+                      "font-display text-[clamp(1.9rem,4.6vw,4.4rem)] font-extrabold uppercase leading-[0.9] transition-[color,--wdth] duration-700 ease-[var(--ease-out-expo)] max-md:block max-md:text-[1.35rem] phone:!transition-none phone:![--wdth:78]",
+                      active === i ? "text-signal [--wdth:118]" : "[--wdth:74]",
+                      active !== null && active !== i && "md:text-faint",
+                    )}
+                  >
+                    {s.word}
+                  </span>
+                  <span className="mt-0.5 block font-mono text-[0.66rem] text-muted md:hidden">
+                    {t("from")} {s.priceFrom} {s.priceUnit}
+                  </span>
                 </span>
               </span>
               <span className="hidden text-sm text-muted md:block">{s.eyebrow}</span>
@@ -74,7 +79,7 @@ export function ServiceRows({ items }: { items: Service[] }) {
                 <span className="text-faint">{t("from")} </span>
                 {s.priceFrom} <span className="text-faint">{s.priceUnit}</span>
               </span>
-              <span className="grid size-11 place-items-center rounded-full border border-line transition-colors duration-500 group-hover:border-signal group-hover:bg-signal group-hover:text-asphalt">
+              <span className="grid size-11 place-items-center rounded-full border border-line transition-colors duration-500 group-hover:border-signal group-hover:bg-signal group-hover:text-asphalt max-md:size-8">
                 <ArrowUpRight />
               </span>
             </Link>

@@ -23,11 +23,11 @@ export function OpenBadge({ className }: { className?: string }) {
   if (!hours) return null;
 
   return (
-    <span className={clsx("inline-flex items-center gap-2 font-mono text-[0.72rem] uppercase tracking-[0.14em]", className)}>
+    <span className={clsx("inline-flex min-h-[1.1rem] items-center gap-2 font-mono text-[0.72rem] uppercase tracking-[0.14em]", className)}>
       <span
         aria-hidden
         className={clsx(
-          "size-2 rounded-full",
+          "size-2 shrink-0 rounded-full",
           state === null ? "bg-concrete" : state.open ? "pulse-dot bg-[#3ddc84] text-[#3ddc84]" : "bg-signal text-signal",
         )}
       />

@@ -69,7 +69,7 @@ All photos are from Unsplash or Pexels (free licences). Downloaded, resized and 
 | File | Source | Photographer |
 |---|---|---|
 | hero-poster.jpg | https://www.pexels.com/video/4488715/ | cottonbro studio |
-| hero-poster-portrait.jpg | https://www.pexels.com/video/4488716/ | cottonbro studio |
+| hero-phone.jpg | https://unsplash.com/photos/NTa0uS1o1os | KC Shum (@kcshum) |
 | tech-under-lift.jpg | https://www.pexels.com/video/4488718/ | cottonbro studio |
 | welder-silhouette.jpg | https://www.pexels.com/video/4488708/ | cottonbro studio |
 
@@ -78,4 +78,3 @@ All photos are from Unsplash or Pexels (free licences). Downloaded, resized and 
 | File | Source | Creator |
 |---|---|---|
 | hero.mp4 | https://www.pexels.com/video/4488715/ (9–22 s, graded, 720p H.264) | cottonbro studio |
-| hero-portrait.mp4 | https://www.pexels.com/video/4488716/ (2–13 s, graded, 720×1280 H.264) | cottonbro studio |

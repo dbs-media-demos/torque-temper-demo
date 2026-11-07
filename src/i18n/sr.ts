@@ -12,7 +12,7 @@ export const sr: Record<string, string> = {
   "in {area}": "kome se veruje",
   "We text you photos of the problem before we touch a wrench. You approve every dollar, and the invoice matches the quote.":
     "Šaljemo vam slike kvara na Viber pre nego što uzmemo ključ u ruke. Vi odobravate svaki dinar, a račun je isti kao ponuda.",
-  "Inside the {shop} shop: a car in the bay while a technician works at the bench": "U radionici {shop}: auto na dizalici dok majstor radi za stolom",
+  "Inside the {shop} shop: a car up on the lift in the bay": "U radionici {shop}: auto na dizalici",
   "Bay 03 · lift up · 7:42 am": "Dizalica 03 · gore · 7:42",
   "Lug M12 · 110 N·m": "Navrtka M12 · 110 N·m",
   "Photo 01 / 12 · front pads": "Slika 01 / 12 · prednje pločice",
@@ -285,7 +285,7 @@ export const sr: Record<string, string> = {
   "6:00 pm": "18:00",
   "Keys back": "Ključevi nazad",
   "Invoice matches the quote. Every time.": "Račun je isti kao ponuda. Svaki put.",
-  "Headlights glowing in the dark as a car leaves the shop": "Farovi u mraku dok auto izlazi iz radionice",
+  "Finished cars parked under the shop lights, ready for pickup": "Završeni automobili pod svetlima radionice, spremni za preuzimanje",
 
   // ── Prices ──
   "Upfront prices": "Cene unapred",

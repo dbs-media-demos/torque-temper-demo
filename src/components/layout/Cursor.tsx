@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
-import { gsap, isTouch, prefersReducedMotion } from "@/lib/gsap";
+import { isPhone, loadGsap, prefersReducedMotion, type GsapKit } from "@/lib/gsap";
 
 /**
  * Crosshair cursor (desktop only). Elements with data-cursor="Label" expand it into a
@@ -13,7 +13,7 @@ export function Cursor() {
   const [enabled, setEnabled] = useState(false);
 
   useEffect(() => {
-    if (isTouch() || prefersReducedMotion()) return;
+    if (isPhone() || prefersReducedMotion()) return;
     // Enable after mount: desktop-only feature, decided client-side.
     // eslint-disable-next-line react-hooks/set-state-in-effect
     setEnabled(true);
@@ -22,16 +22,22 @@ export function Cursor() {
   useEffect(() => {
     const el = ref.current;
     if (!enabled || !el) return;
-    const xTo = gsap.quickTo(el, "x", { duration: 0.45, ease: "power3.out" });
-    const yTo = gsap.quickTo(el, "y", { duration: 0.45, ease: "power3.out" });
+    let gsap: GsapKit["gsap"] | undefined;
+    let xTo: ((v: number) => unknown) | undefined;
+    let yTo: ((v: number) => unknown) | undefined;
+    loadGsap().then((k) => {
+      gsap = k.gsap;
+      xTo = gsap.quickTo(el, "x", { duration: 0.45, ease: "power3.out" });
+      yTo = gsap.quickTo(el, "y", { duration: 0.45, ease: "power3.out" });
+    });
     const move = (e: PointerEvent) => {
-      xTo(e.clientX);
-      yTo(e.clientY);
+      xTo?.(e.clientX);
+      yTo?.(e.clientY);
       const target = (e.target as HTMLElement | null)?.closest<HTMLElement>("[data-cursor]");
       setLabel(target?.dataset.cursor ?? null);
     };
-    const leave = () => gsap.to(el, { opacity: 0, duration: 0.3 });
-    const enter = () => gsap.to(el, { opacity: 1, duration: 0.3 });
+    const leave = () => gsap?.to(el, { opacity: 0, duration: 0.3 });
+    const enter = () => gsap?.to(el, { opacity: 1, duration: 0.3 });
     window.addEventListener("pointermove", move, { passive: true });
     document.documentElement.addEventListener("pointerleave", leave);
     document.documentElement.addEventListener("pointerenter", enter);
