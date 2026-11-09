@@ -841,3 +841,98 @@ details[open] > .faq-answer {
 .stamp {
   animation: stamp 0.55s cubic-bezier(0.34, 1.56, 0.64, 1) 0.35s both;
 }
+
+/* The hero's 16:9 stage: the frame the 3D stills are rendered at, cropped like `object-fit: cover`
+   at 62% 50%, exactly as the live canvas crops it. The still, the canvas and the callouts line up. */
+.hero-frame {
+  container-type: size;
+}
+.hero-stage {
+  position: absolute;
+  width: max(100cqw, 100cqh * 16 / 9);
+  height: max(100cqh, 100cqw * 9 / 16);
+  left: calc((100cqw - max(100cqw, 100cqh * 16 / 9)) * 0.62);
+  top: calc((100cqh - max(100cqh, 100cqw * 9 / 16)) * 0.5);
+}
+
+/* Phones: the homepage sections below the first screens are laid out only when they come near,
+   each holding the height its content really has (content heights measured at 320, 375, 390, 414 and 430 px; regenerate after copy or
+   layout changes: a jump down the page must land where it should). With `auto` the browser keeps
+   the real height once a section has been on screen. */
+@media (max-width: 767.98px), (hover: none), (pointer: coarse) {
+  main.home-hold > section:not([aria-labelledby="hero-title"], [aria-labelledby="fix-title"]),
+  main.home-hold ~ footer {
+    content-visibility: auto;
+    contain-intrinsic-size: auto var(--hold, 700px);
+  }
+}
+@media ((max-width: 767.98px) or (hover: none) or (pointer: coarse)) and (max-width: 347px) {
+  main.home-hold > [aria-label] { --hold: 254px; }
+  main.home-hold > [aria-labelledby="photos-title"] { --hold: 1267px; }
+  main.home-hold > [aria-labelledby="xray-title"] { --hold: 725px; }
+  main.home-hold > [aria-labelledby="noise-title"] { --hold: 1017px; }
+  main.home-hold > [aria-labelledby="day-title"] { --hold: 388px; }
+  main.home-hold > [aria-labelledby="prices-title"] { --hold: 634px; }
+  main.home-hold > [aria-labelledby="reviews-title"] { --hold: 1131px; }
+  main.home-hold > [aria-labelledby="area-title"] { --hold: 582px; }
+  main.home-hold > [aria-labelledby="amenities-title"] { --hold: 696px; }
+  main.home-hold > [aria-labelledby="faq-title"] { --hold: 346px; }
+  main.home-hold > [aria-labelledby="cta-title"] { --hold: 422px; }
+  main.home-hold ~ footer { --hold: 1016px; }
+}
+@media ((max-width: 767.98px) or (hover: none) or (pointer: coarse)) and (min-width: 348px) and (max-width: 382px) {
+  main.home-hold > [aria-label] { --hold: 238px; }
+  main.home-hold > [aria-labelledby="photos-title"] { --hold: 1193px; }
+  main.home-hold > [aria-labelledby="xray-title"] { --hold: 735px; }
+  main.home-hold > [aria-labelledby="noise-title"] { --hold: 896px; }
+  main.home-hold > [aria-labelledby="day-title"] { --hold: 392px; }
+  main.home-hold > [aria-labelledby="prices-title"] { --hold: 613px; }
+  main.home-hold > [aria-labelledby="reviews-title"] { --hold: 993px; }
+  main.home-hold > [aria-labelledby="area-title"] { --hold: 582px; }
+  main.home-hold > [aria-labelledby="amenities-title"] { --hold: 620px; }
+  main.home-hold > [aria-labelledby="faq-title"] { --hold: 338px; }
+  main.home-hold > [aria-labelledby="cta-title"] { --hold: 391px; }
+  main.home-hold ~ footer { --hold: 940px; }
+}
+@media ((max-width: 767.98px) or (hover: none) or (pointer: coarse)) and (min-width: 383px) and (max-width: 401px) {
+  main.home-hold > [aria-label] { --hold: 238px; }
+  main.home-hold > [aria-labelledby="photos-title"] { --hold: 1174px; }
+  main.home-hold > [aria-labelledby="xray-title"] { --hold: 723px; }
+  main.home-hold > [aria-labelledby="noise-title"] { --hold: 896px; }
+  main.home-hold > [aria-labelledby="day-title"] { --hold: 352px; }
+  main.home-hold > [aria-labelledby="prices-title"] { --hold: 613px; }
+  main.home-hold > [aria-labelledby="reviews-title"] { --hold: 973px; }
+  main.home-hold > [aria-labelledby="area-title"] { --hold: 582px; }
+  main.home-hold > [aria-labelledby="amenities-title"] { --hold: 626px; }
+  main.home-hold > [aria-labelledby="faq-title"] { --hold: 338px; }
+  main.home-hold > [aria-labelledby="cta-title"] { --hold: 391px; }
+  main.home-hold ~ footer { --hold: 943px; }
+}
+@media ((max-width: 767.98px) or (hover: none) or (pointer: coarse)) and (min-width: 402px) and (max-width: 421px) {
+  main.home-hold > [aria-label] { --hold: 238px; }
+  main.home-hold > [aria-labelledby="photos-title"] { --hold: 1134px; }
+  main.home-hold > [aria-labelledby="xray-title"] { --hold: 710px; }
+  main.home-hold > [aria-labelledby="noise-title"] { --hold: 896px; }
+  main.home-hold > [aria-labelledby="day-title"] { --hold: 362px; }
+  main.home-hold > [aria-labelledby="prices-title"] { --hold: 597px; }
+  main.home-hold > [aria-labelledby="reviews-title"] { --hold: 973px; }
+  main.home-hold > [aria-labelledby="area-title"] { --hold: 561px; }
+  main.home-hold > [aria-labelledby="amenities-title"] { --hold: 617px; }
+  main.home-hold > [aria-labelledby="faq-title"] { --hold: 338px; }
+  main.home-hold > [aria-labelledby="cta-title"] { --hold: 370px; }
+  main.home-hold ~ footer { --hold: 926px; }
+}
+@media ((max-width: 767.98px) or (hover: none) or (pointer: coarse)) and (min-width: 422px) {
+  main.home-hold > [aria-label] { --hold: 238px; }
+  main.home-hold > [aria-labelledby="photos-title"] { --hold: 1134px; }
+  main.home-hold > [aria-labelledby="xray-title"] { --hold: 719px; }
+  main.home-hold > [aria-labelledby="noise-title"] { --hold: 896px; }
+  main.home-hold > [aria-labelledby="day-title"] { --hold: 369px; }
+  main.home-hold > [aria-labelledby="prices-title"] { --hold: 597px; }
+  main.home-hold > [aria-labelledby="reviews-title"] { --hold: 973px; }
+  main.home-hold > [aria-labelledby="area-title"] { --hold: 561px; }
+  main.home-hold > [aria-labelledby="amenities-title"] { --hold: 623px; }
+  main.home-hold > [aria-labelledby="faq-title"] { --hold: 338px; }
+  main.home-hold > [aria-labelledby="cta-title"] { --hold: 310px; }
+  main.home-hold ~ footer { --hold: 907px; }
+}

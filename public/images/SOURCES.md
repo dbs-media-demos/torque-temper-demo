@@ -69,12 +69,17 @@ All photos are from Unsplash or Pexels (free licences). Downloaded, resized and 
 | File | Source | Photographer |
 |---|---|---|
 | hero-poster.jpg | https://www.pexels.com/video/4488715/ | cottonbro studio |
-| hero-phone.jpg | https://unsplash.com/photos/NTa0uS1o1os | KC Shum (@kcshum) |
 | tech-under-lift.jpg | https://www.pexels.com/video/4488718/ | cottonbro studio |
 | welder-silhouette.jpg | https://www.pexels.com/video/4488708/ | cottonbro studio |
 
-## Video (public/video)
+## 3D renders and derived stills (made for this demo)
 
-| File | Source | Creator |
-|---|---|---|
-| hero.mp4 | https://www.pexels.com/video/4488715/ (9–22 s, graded, 720p H.264) | cottonbro studio |
+The hero's brake corner and the X-ray car are built in three.js from primitives (no model files,
+no third-party 3D assets). Their stills are rendered from those scenes by `scripts/capture-stills.mjs`.
+
+| File | What |
+|---|---|
+| hero-backdrop.jpg | shop-night.jpg (Lorenzo Fustaino, Unsplash), softened and darkened |
+| hero-brake-*.webp, hero-brake-plain-*.webp | the 3D brake corner, transparent (concept name / plain caliper for previews) |
+| hero-phone-brake.jpg, hero-phone-brake-plain.jpg | the 3D brake corner over hero-backdrop.jpg, framed for phones |
+| car/*.webp | the X-ray car, one per system lit |

@@ -13,9 +13,12 @@ export function PhoneRise() {
 
   useEffect(() => {
     if (!isPhone() || prefersReducedMotion()) return;
+    // Measure the sections, not their content: a section held off screen (globals.css) keeps its
+    // content unlaid-out, and asking for the content's position would lay it all out at once.
     const targets = Array.from(document.querySelectorAll<HTMLElement>("main section"))
+      .filter((s) => s.getBoundingClientRect().top > window.innerHeight)
       .map((s) => s.querySelector<HTMLElement>(":scope > .wrap"))
-      .filter((el): el is HTMLElement => !!el && el.getBoundingClientRect().top > window.innerHeight);
+      .filter((el): el is HTMLElement => !!el);
     const io = new IntersectionObserver(
       (entries) => {
         for (const { isIntersecting, target } of entries) {

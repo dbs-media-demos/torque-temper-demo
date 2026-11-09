@@ -6,14 +6,14 @@
 - Live URL: https://torque-temper-demo.vercel.app
 - Repo: https://github.com/dbs-media-demos/torque-temper-demo
 - Folder: DBS Media Portfolio/Demo Websites/auto-repair
-- Stack: Next.js 16.3.6, React 19.2.8, Tailwind v4, GSAP 3 (ScrollTrigger, SplitText), Lenis
+- Stack: Next.js 16.3.6, React 19.2.8, Tailwind v4, GSAP 3 (ScrollTrigger, SplitText), Lenis, three.js 0.187 (desktop only)
 - Palette: #0E0F11 asphalt, #1B1D20 graphite, #8A8781 concrete, #EFECE6 chalk, #FF5B1F signal (+ #A8340A signal ink); heat-tint micro-accent #D9B25F → #B46A3C → #6B4C8A → #2F5D9B
 - Fonts: Archivo (variable, width axis 62–125), Hanken Grotesk, JetBrains Mono
 - Pages: 26 routes. Home, Services + 8 service pages, What's that noise? (symptom finder), Book, Contact, Fleet, About, Inside the shop (gallery), Reviews, Specials, FAQ, Areas + 4 area pages (Lakewood, Lake Highlands, Garland, Mesquite), Privacy, 404. Plus sitemap.xml, robots.txt, manifest, /api/og.
 - Signature features:
-  - Lift-bay hero: graded cinematic film loop; on desktop, scrolling "takes a photo": the frame shrinks into a viewfinder, a shutter flash fires and a "photo sent" text appears.
+  - 3D brake hero (desktop, three.js, built from primitives): a front brake corner with the wheel off, a cross-drilled vented disc with lathe-turned faces, the orange caliper lettered with the shop's name, worn pads, hub and studs, soft spot-light shadows over the shop at night. On arrival the disc spins down under the caliper with sparks and a glow that cools through the heat-tint colours; the pointer turns it. Scrolling "takes the photo": the corner comes apart, the camera pushes in on the 2 mm pad (live measurement labels), the frame shrinks into a viewfinder, the shutter fires and the "photo sent" text appears.
   - "Photos before any work": a customer text thread (photo, estimate, approve) that plays out as you scroll.
-  - X-ray car diagram: blueprint line-work that draws itself and separates into an exploded view; 8 systems with hover/tap highlight, "watch for" symptoms, from-price and links.
+  - X-ray car (desktop, three.js, built from primitives): the sedan drawn as section lines over a fresnel shell, the eight systems inside as real lit metal with soft shadows. When the section comes up a scan draws it nose to tail and each system lights in turn; then drag to turn it, hover a marker or pick a chip and that system glows while the camera swings to it. "Watch for" symptoms, from-price and links in the panel.
   - "What's that noise?" scan-tool console: live waveform per symptom, typed diagnosis, likely-cause bars, typical price/time, one-tap "Book this diagnosis" (pre-fills booking).
   - Work-order booking: 5 steps (vehicle → services → drop-off → date/time → details), torque-gauge progress, live ticket, "Booked" stamp.
   - Also: odometer counters, variable-width stretching headlines, garage-door page transitions, cursor-follow service rows, pinned "day in the bays" film strip, before/after rotor slider, live "Open now" badge, East Dallas area map.
@@ -25,7 +25,9 @@
 ## Phones (below 768 px or touch)
 - Decided 7 Nov 2026: simple and fast on phones, desktop untouched at 1024 px and up. Everything is the same DOM with `phone:` / `max-md:` classes; `PHONE_MQ` in `lib/gsap.ts` and the `phone` variant in `globals.css` are the same query.
 - Section order changes with CSS `order` only: hero, services, symptom finder, proof, reviews, prices, photos, car, map, lounge, FAQ, call to action.
-- GSAP is a separate chunk that phones never load (`useDeskFx`); Lenis is desktop only; there is no hero video, just `hero-phone.jpg` (cropped from `lift-classic.jpg`, number plate knocked back).
+- GSAP is a separate chunk that phones never load (`useDeskFx`); Lenis is desktop only.
+- three.js only loads through `lib/three-gate.ts`: after load, on a 1024 px+ screen with a mouse, no reduced motion, no Save-Data, the `import()` runs inside that check. Phones, tablets and the rest get stills rendered from the same scenes and zero bytes of three.js (checked on the production build at 375 px). Stills: `npm run build && node scripts/capture-stills.mjs && npm run build` (it starts and stops `next start` itself; Playwright comes from `../universal-trades`). Previews use the `-plain` hero stills, since the live caliper paints the lead's own name.
+- Homepage sections below the first two phone screens use `content-visibility: auto` with held heights (globals.css, measured at 320/375/390/414/430 px). After changing copy or layout on the homepage, re-measure them: a jump down the page should land within a pixel.
 - Fonts are self-hosted and preloaded per device by the `Link` header in `next.config.ts`. Desktop: `public/fonts/desk/`, unchanged. Phones: `public/fonts/*-phone.woff2`, Archivo (800, width 62-100) and Hanken Grotesk (400-700) subset to Latin + Serbian; labels use the system mono. To rebuild them, subset the Google Fonts masters first, then limit the axes with fontTools.
 - Motion: tap feedback, one fade-and-rise per section (`PhoneRise`), swipe rails, the two tools, and the rating needle sweep as the one niche touch.
 - The concept pill sits in the page under the header on phones; page heroes leave that strip free.

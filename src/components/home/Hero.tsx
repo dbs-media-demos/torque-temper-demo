@@ -3,8 +3,10 @@
 import { getImageProps } from "next/image";
 import { preload } from "react-dom";
 import clsx from "clsx";
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useRef, useState, type ReactNode } from "react";
 import { useDeskFx, prefersReducedMotion, isPhone } from "@/lib/gsap";
+import { after3DGate, stillMode } from "@/lib/three-gate";
+import type { AnchorId, BrakeCorner } from "@/components/fx/brake3d/BrakeScene";
 import { BookButton, CallButton, Stars } from "@/components/ui/Bits";
 import { OpenBadge } from "@/components/ui/OpenBadge";
 import { Google } from "@/components/ui/Icons";
@@ -14,13 +16,27 @@ import { num } from "@/lib/t";
 
 const DESKTOP_MQ = "(min-width: 640px)";
 
-/** Art-directed poster: landscape frame on tablets/desktop, the car on the lift above the headline on phones. Both preloaded by media query. */
-function HeroPicture({ alt }: { alt: string }) {
-  const common = { alt, sizes: "100vw" };
-  const { props: desk } = getImageProps({ ...common, width: 1280, height: 720, quality: 75, src: "/images/hero-poster.jpg" });
-  // 75vw: phones get a sharp 2x-ish file (under 40 KB) rather than a slower 3x one
-  const { props: mob } = getImageProps({ alt, sizes: "75vw", width: 1125, height: 1033, quality: 75, src: "/images/hero-phone.jpg" });
+/**
+ * The rendered still of the 3D brake corner (transparent), at the 16:9 frame the scene crops like `cover`.
+ * The concept site's caliper carries its name; previews get a plain one (the live 3D paints theirs).
+ */
+const stillOf = (plain: boolean) => {
+  const f = (w: number) => `/images/hero-brake${plain ? "-plain" : ""}-${w}.webp`;
+  return { src: f(1920), srcSet: `${f(1280)} 1280w, ${f(1920)} 1920w, ${f(2560)} 2560w`, sizes: "max(100vw, 177.78vh)" };
+};
+
+/**
+ * Wider screens: the shop at night, softened like a lens focused on the part in front of it, with
+ * the brake still over it. Phones: one image, a still rendered from the same scene with the shop
+ * behind it, above the headline. Both preloaded by media query.
+ */
+function HeroPicture({ alt, plain }: { alt: string; plain: boolean }) {
+  const still = stillOf(plain);
+  const { props: desk } = getImageProps({ alt: "", sizes: "100vw", width: 1920, height: 1080, quality: 75, src: "/images/hero-backdrop.jpg" });
+  // 75vw: phones get a sharp 2x-ish file rather than a slower 3x one
+  const { props: mob } = getImageProps({ alt, sizes: "75vw", width: 1125, height: 1032, quality: 75, src: plain ? "/images/hero-phone-brake-plain.jpg" : "/images/hero-phone-brake.jpg" });
   preload(desk.src, { as: "image", imageSrcSet: desk.srcSet, imageSizes: "100vw", media: DESKTOP_MQ, fetchPriority: "high" });
+  preload(still.src, { as: "image", imageSrcSet: still.srcSet, imageSizes: still.sizes, media: DESKTOP_MQ, fetchPriority: "high" });
   preload(mob.src, { as: "image", imageSrcSet: mob.srcSet, imageSizes: "75vw", media: "(max-width: 639px)", fetchPriority: "high" });
   const { srcSet: mobSrcSet, ...rest } = mob;
   return (
@@ -32,33 +48,119 @@ function HeroPicture({ alt }: { alt: string }) {
   );
 }
 
+/** Where each labelled point sits in the 16:9 frame at rest (from the scene; the live canvas moves them). */
+const AT_REST: Record<AnchorId, [number, number]> = { caliper: [79.94, 20.77], stud: [63.52, 37.44], pad: [70, 40], rotor: [64.86, 62.45] };
+
+/** A leader line from a point on the part to a mono label, up or down and to the left. */
+function Callout({ id, down, reach = 38, delay, className, children }: { id: AnchorId; down?: boolean; reach?: number; delay?: number; className?: string; children: ReactNode }) {
+  const [x, y] = AT_REST[id];
+  const d = down ? `M-5 5 L-${reach} ${reach} L-${reach + 24} ${reach}` : `M-5 -5 L-${reach} -${reach} L-${reach + 24} -${reach}`;
+  return (
+    <div data-anchor={id} className="absolute" style={{ left: `${x}%`, top: `${y}%` }}>
+      <span className={clsx("absolute size-2.5 -translate-x-1/2 -translate-y-1/2 rounded-full border border-signal bg-asphalt/30", delay !== undefined && "anim-fade")} style={{ ["--d" as string]: `${delay ?? 0}s` }} />
+      <svg aria-hidden className="absolute overflow-visible" width="1" height="1">
+        <path pathLength={1} className={clsx(delay !== undefined && "anim-draw")} style={{ ["--d" as string]: `${(delay ?? 0) + 0.1}s` }} d={d} fill="none" stroke="currentColor" strokeWidth="1" />
+      </svg>
+      <div
+        className={clsx("absolute -translate-y-1/2 whitespace-nowrap rounded-[3px] bg-asphalt/75 px-2 py-1 text-right font-mono uppercase tracking-[0.16em] backdrop-blur-sm", delay !== undefined && "anim-fade", className)}
+        style={{ ["--d" as string]: `${(delay ?? 0) + 0.5}s`, right: reach + 32, top: down ? reach : -reach }}
+      >
+        {children}
+      </div>
+    </div>
+  );
+}
+
 /**
- * Lift-bay hero. The poster paints first (LCP); the graded video fades in once playing.
- * On desktop the section pins and "takes a photo": the frame shrinks into a viewfinder,
- * a shutter flash fires and a "photo sent" receipt appears. That's the shop's whole promise.
- * Phones get the still: headline, rating and a Call button with the number all in the first
- * screen, painted at once (no fades, no video), with the next section peeking in below.
+ * Lift-bay hero. A front brake corner with the wheel off, in 3D on desktop: on arrival the disc
+ * spins down under the caliper with sparks and a glow that cools through the heat-tint colours;
+ * the pointer turns it a few degrees. Scrolling "takes the photo": the corner comes apart, the
+ * camera pushes in on the worn outer pad, the frame shrinks to a viewfinder, the shutter fires and
+ * the "photo sent" text appears. That's the shop's whole promise.
+ *
+ * The still rendered from that scene is in the server HTML (and is all a phone, a tablet, reduced
+ * motion or Save-Data ever gets: zero bytes of three.js); the canvas fades in over it once the 3D
+ * gate passes after load. Phones: headline, rating and a Call button with the number all in the
+ * first screen, painted at once, with the next section peeking in below.
  */
 export function Hero({ className }: { className?: string }) {
   const biz = useBiz();
   const t = useT();
   const root = useRef<HTMLElement>(null);
-  const [videoOn, setVideoOn] = useState(false);
-  const [playing, setPlaying] = useState(false);
+  const canvas = useRef<HTMLCanvasElement>(null);
+  const stage = useRef<HTMLDivElement>(null);
+  const scene = useRef<BrakeCorner | null>(null);
+  const progress = useRef(0);
+  const [live, setLive] = useState(false);
+  const label = biz.preview ? biz.shortName : "Torque & Temper";
 
+  // The 3D corner: only after load, only past the gate, three.js fetched inside the callback.
   useEffect(() => {
-    const conn = (navigator as Navigator & { connection?: { saveData?: boolean } }).connection;
-    if (prefersReducedMotion() || conn?.saveData || isPhone()) return;
-    const start = () => setVideoOn(true);
-    // Desktop: defer the video until the page is idle.
-    const w = window as Window & { requestIdleCallback?: (cb: () => void, o?: { timeout: number }) => number };
-    if (w.requestIdleCallback) {
-      const id = w.requestIdleCallback(start, { timeout: 2000 });
-      return () => (window as Window & { cancelIdleCallback?: (id: number) => void }).cancelIdleCallback?.(id);
-    }
-    const t = window.setTimeout(start, 1200);
-    return () => window.clearTimeout(t);
-  }, []);
+    if (isPhone()) return;
+    let disposed = false;
+    let detach = () => {};
+    const cancel = after3DGate(async () => {
+      const still = stillMode();
+      const [{ createBrakeCorner }] = await Promise.all([
+        import("@/components/fx/brake3d/BrakeScene"),
+        // the name decides the subset (latin-ext for č ć š ž đ)
+        document.fonts?.load("800 64px Archivo", label.toUpperCase()).catch(() => null),
+      ]);
+      const cv = canvas.current;
+      const host = root.current;
+      const st = stage.current;
+      if (disposed || !cv || !host || !st) return;
+      const anchors = st.querySelectorAll<HTMLElement>("[data-anchor]");
+      let s: BrakeCorner;
+      // Callouts follow their points: canvas pixels → % of the 16:9 stage.
+      const follow = () => {
+        const a = s.anchors();
+        const { offsetLeft: l, offsetTop: tp, offsetWidth: w, offsetHeight: h } = st;
+        anchors.forEach((el) => {
+          const p = a[el.dataset.anchor as AnchorId];
+          el.style.left = `${((p.x - l) / w) * 100}%`;
+          el.style.top = `${((p.y - tp) / h) * 100}%`;
+        });
+      };
+      try {
+        // the stills script renders the plain caliper with ?plain
+        s = createBrakeCorner(cv, { label: still && new URLSearchParams(location.search).has("plain") ? "" : label, font: "Archivo, sans-serif", onFirstFrame: () => setLive(true), onFrame: () => follow() });
+      } catch {
+        return; // no WebGL after all: the still stays
+      }
+      scene.current = s;
+      if (still) {
+        s.still(still === "phone" ? "phone" : "desktop");
+        return;
+      }
+      s.setProgress(progress.current);
+      s.intro();
+      const onMove = (e: PointerEvent) => {
+        const r = host.getBoundingClientRect();
+        s.setPointer(((e.clientX - r.left) / r.width) * 2 - 1, ((e.clientY - r.top) / r.height) * 2 - 1);
+      };
+      const onLeave = () => s.setPointer(0, 0);
+      const io = new IntersectionObserver(([en]) => s.setVisible(en.isIntersecting));
+      const ro = new ResizeObserver(() => s.resize());
+      host.addEventListener("pointermove", onMove);
+      host.addEventListener("pointerleave", onLeave);
+      io.observe(host);
+      ro.observe(cv);
+      detach = () => {
+        host.removeEventListener("pointermove", onMove);
+        host.removeEventListener("pointerleave", onLeave);
+        io.disconnect();
+        ro.disconnect();
+      };
+    });
+    return () => {
+      disposed = true;
+      cancel();
+      detach();
+      scene.current?.dispose();
+      scene.current = null;
+    };
+  }, [label]);
 
   useDeskFx(
     ({ gsap }) => {
@@ -66,15 +168,30 @@ export function Hero({ className }: { className?: string }) {
       if (!el || prefersReducedMotion()) return;
       const mm = gsap.matchMedia();
       mm.add("(min-width: 1024px) and (hover: hover)", () => {
+        const proxy = { p: 0 };
         const tl = gsap.timeline({
           defaults: { ease: "none" },
           scrollTrigger: { trigger: el, start: "top top", end: "+=110%", scrub: 0.8, pin: true, anticipatePin: 1 },
         });
-        tl.fromTo("[data-frame]", { clipPath: "inset(0% 0% 0% 0%)" }, { clipPath: "inset(9% 7% 17% 38%)", duration: 1 }, 0)
+        tl.fromTo("[data-frame], .hero-canvas", { clipPath: "inset(0% 0% 0% 0%)" }, { clipPath: "inset(9% 7% 17% 38%)", duration: 1 }, 0)
           .fromTo("[data-media]", { scale: 1.08 }, { scale: 1, duration: 1 }, 0)
+          .fromTo(
+            proxy,
+            { p: 0 },
+            {
+              p: 1,
+              duration: 1,
+              onUpdate: () => {
+                progress.current = proxy.p;
+                scene.current?.setProgress(proxy.p);
+              },
+            },
+            0,
+          )
           .fromTo("[data-copy]", { y: 0 }, { y: -40, duration: 1 }, 0)
           .fromTo("[data-lead]", { opacity: 1 }, { opacity: 0, duration: 0.35 }, 0)
-          .fromTo("[data-callouts]", { opacity: 1 }, { opacity: 0, duration: 0.3 }, 0)
+          .fromTo("[data-callouts]", { opacity: 1 }, { opacity: 0, duration: 0.2 }, 0)
+          .fromTo("[data-xlabels]", { opacity: 0 }, { opacity: 1, duration: 0.14 }, 0.46)
           .fromTo("[data-brackets]", { opacity: 0, scale: 1.12 }, { opacity: 1, scale: 1, duration: 0.3 }, 0.62)
           .fromTo("[data-flash]", { opacity: 0 }, { opacity: 0.85, duration: 0.04 }, 0.86)
           .to("[data-flash]", { opacity: 0, duration: 0.12 }, 0.9)
@@ -102,42 +219,53 @@ export function Hero({ className }: { className?: string }) {
       className={clsx("theme-dark relative h-[100svh] min-h-[640px] overflow-hidden phone:flex phone:h-auto phone:min-h-[min(76svh,39rem)] phone:flex-col", className)}
     >
       {/* Media frame */}
-      <div data-frame className="absolute inset-0 overflow-hidden">
+      <div data-frame className="hero-frame absolute inset-0 overflow-hidden">
         <div data-media className="absolute inset-0 [animation:hero-zoom_2.4s_var(--ease-out-expo)_both] phone:animate-none">
-          <HeroPicture alt={t("Inside the {shop} shop: a car up on the lift in the bay", { shop: biz.preview ? biz.shortName : "Torque & Temper" })} />
-          {videoOn && (
-            <video
-              className="absolute inset-0 size-full object-cover transition-opacity duration-1000"
-              style={{ opacity: playing ? 1 : 0 }}
-              autoPlay
-              muted
-              loop
-              playsInline
-              preload="auto"
-              aria-hidden
-              onPlaying={() => setPlaying(true)}
-            >
-              <source src="/video/hero.mp4" type="video/mp4" />
-            </video>
-          )}
+          <HeroPicture plain={biz.preview} alt={t("A front brake on the lift at {shop}: the disc, the orange caliper and the pads", { shop: biz.preview ? biz.shortName : "Torque & Temper" })} />
         </div>
-        <div className="absolute inset-0 bg-gradient-to-t from-asphalt via-asphalt/35 to-asphalt/40 max-md:from-[44%] max-md:via-asphalt/55 max-md:via-[60%] max-md:to-transparent" />
-        <div className="absolute inset-0 bg-gradient-to-r from-asphalt/70 via-transparent to-transparent max-md:hidden" />
+        <div className="hero-shade absolute inset-0 bg-gradient-to-t from-asphalt via-asphalt/20 to-asphalt/30 max-md:from-[44%] max-md:via-asphalt/55 max-md:via-[60%] max-md:to-transparent" />
+        <div className="hero-shade absolute inset-0 bg-gradient-to-r from-asphalt/75 via-asphalt/10 to-transparent max-md:hidden" />
 
-        {/* Blueprint callouts */}
-        <div data-callouts aria-hidden className="pointer-events-none absolute inset-0 hidden md:block">
-          <svg className="absolute inset-0 size-full" preserveAspectRatio="none" viewBox="0 0 100 100">
-            <path pathLength={1} className="anim-draw" style={{ ["--d" as string]: "0.9s" }} d="M58 34 L66 26 L80 26" fill="none" stroke="#ff5b1f" strokeWidth="0.12" vectorEffect="non-scaling-stroke" />
-            <path pathLength={1} className="anim-draw" style={{ ["--d" as string]: "1.2s" }} d="M73 58 L79 50 L91 50" fill="none" stroke="#efece6" strokeOpacity=".6" strokeWidth="0.1" vectorEffect="non-scaling-stroke" />
-          </svg>
-          <span className="anim-fade absolute left-[58%] top-[34%] size-2.5 -translate-x-1/2 -translate-y-1/2 rounded-full border border-signal" style={{ ["--d" as string]: "0.8s" }} />
-          <span className="anim-fade absolute left-[80.5%] top-[26%] -translate-y-1/2 font-mono text-[0.68rem] uppercase tracking-[0.16em] text-chalk" style={{ ["--d" as string]: "1.5s" }}>
-            {t("Bay 03 · lift up · 7:42 am")}
-          </span>
-          <span className="anim-fade absolute left-[73%] top-[58%] size-2 -translate-x-1/2 -translate-y-1/2 rounded-full bg-chalk/80" style={{ ["--d" as string]: "1.1s" }} />
-          <span className="anim-fade absolute left-[91.5%] top-[50%] -translate-y-1/2 font-mono text-[0.68rem] uppercase tracking-[0.16em] text-chalk/80" style={{ ["--d" as string]: "1.8s" }}>
-            {t("Lug M12 · 110 N·m")}
-          </span>
+        {/* The 16:9 stage: the still, then the live canvas over it, and the labels on the parts */}
+        <div className="hero-stage pointer-events-none max-sm:hidden">
+          {/* A pre-sized transparent still (next/image would only re-encode it). Phones match no source
+              and keep the inline pixel: their brake is already in their own photo. */}
+          <picture>
+            <source media={DESKTOP_MQ} srcSet={stillOf(biz.preview).srcSet} sizes={stillOf(biz.preview).sizes} />
+            <img
+              src="data:image/gif;base64,R0lGODlhAQABAAAAACH5BAEKAAEALAAAAAABAAEAAAICTAEAOw=="
+              alt=""
+              fetchPriority="high"
+              className={clsx("hero-still absolute inset-0 size-full transition-opacity duration-700", live && "opacity-0")}
+            />
+          </picture>
+        </div>
+        <canvas
+          ref={canvas}
+          aria-hidden
+          className={clsx("hero-canvas pointer-events-none absolute inset-0 hidden size-full transition-opacity duration-700 lg:block", live ? "opacity-100" : "opacity-0")}
+        />
+        {/* The labels on the parts, over the canvas, on the same stage */}
+        <div ref={stage} className="hero-stage pointer-events-none max-sm:hidden">
+          <div data-callouts aria-hidden className="absolute inset-0 hidden text-chalk md:block">
+            <Callout id="caliper" reach={58} delay={0.9} className="text-[0.7rem] text-chalk">
+              {t("Bay 03 · lift up · 7:42 am")}
+            </Callout>
+            <Callout id="stud" delay={1.3} className="text-[0.7rem] text-chalk/85">
+              {t("Lug M12 · 110 N·m")}
+            </Callout>
+          </div>
+          {/* Measurements once it's apart (live 3D only) */}
+          <div data-xlabels aria-hidden className={clsx("absolute inset-0 text-chalk opacity-0", !live && "invisible")}>
+            <Callout id="pad" className="text-[0.8rem] leading-relaxed">
+              <span className="block text-chalk">{t("Front pads")}</span>
+              <span className="block text-signal">{t("2 mm left · replace at 3 mm")}</span>
+            </Callout>
+            <Callout id="rotor" down className="text-[0.8rem] leading-relaxed">
+              <span className="block text-chalk">{t("Rotor")}</span>
+              <span className="block text-chalk/70">{t("27.4 mm · min 26 mm · reuse")}</span>
+            </Callout>
+          </div>
         </div>
 
         {/* Viewfinder brackets + shutter flash (desktop scroll scene) */}
@@ -152,9 +280,9 @@ export function Hero({ className }: { className?: string }) {
       </div>
       <div data-flash aria-hidden className="pointer-events-none absolute inset-0 bg-white opacity-0" />
 
-      {/* Copy */}
-      <div data-copy className="wrap relative flex h-full flex-col justify-end pb-24 pt-[calc(var(--header-h)+2rem)] md:pb-14 phone:h-auto phone:flex-1 phone:pb-5 phone:pt-[calc(var(--header-h)+3.25rem)]">
-        <p className="anim-fade t-eyebrow mb-6 flex items-center gap-3 text-chalk/80 max-md:mb-3 max-md:gap-2 max-md:text-[0.625rem] max-md:tracking-[0.1em]" style={{ ["--d" as string]: "0.1s" }}>
+      {/* Copy: painted at once, never faded in */}
+      <div data-copy className="hero-copy wrap relative flex h-full flex-col justify-end pb-24 pt-[calc(var(--header-h)+2rem)] md:pb-14 phone:h-auto phone:flex-1 phone:pb-5 phone:pt-[calc(var(--header-h)+3.25rem)]">
+        <p className="t-eyebrow mb-6 flex items-center gap-3 text-chalk/80 max-md:mb-3 max-md:gap-2 max-md:text-[0.625rem] max-md:tracking-[0.1em]">
           <span className="stripe" aria-hidden />
           {biz.preview ? (
             <span className="min-w-0 truncate">{[biz.name, [biz.address.city, biz.address.region].filter(Boolean).join(", ")].filter(Boolean).join(" · ")}</span>
@@ -163,24 +291,25 @@ export function Hero({ className }: { className?: string }) {
           )}
         </p>
         {biz.tagline ? (
-          <h1 id="hero-title" className="t-display anim-wdth max-w-[16ch] text-chalk !text-[clamp(2.8rem,7vw,8rem)] [overflow-wrap:anywhere] max-md:!text-[2.6rem]">
+          <h1 id="hero-title" className="t-display max-w-[16ch] text-chalk !text-[clamp(2.8rem,6.4vw,8rem)] [overflow-wrap:anywhere] max-md:!text-[2.6rem]">
             {biz.tagline}
             <span className="text-signal">.</span>
             {town}
           </h1>
         ) : (
-          <h1 id="hero-title" className="t-display anim-wdth text-chalk !text-[clamp(3.1rem,8.2vw,9.5rem)] [overflow-wrap:anywhere] max-md:!text-[min(2.85rem,12.1vw)]">
+          <h1 id="hero-title" className="t-display text-chalk !text-[clamp(3.1rem,7.4vw,9rem)] [overflow-wrap:anywhere] max-md:!text-[min(2.85rem,12.1vw)]">
             <span className="block">{t("Honest")}</span>
             <span className="block">{t("auto repair")}</span>
             <span className="block">
-              {t("in {area}", { area: biz.area })}<span className="text-signal">.</span>
+              {t("in {area}", { area: biz.area })}
+              <span className="text-signal">.</span>
             </span>
             {town}
           </h1>
         )}
 
         <div data-lead className="mt-8 grid gap-6 md:mt-10 md:grid-cols-[minmax(0,34rem)_auto] md:items-end md:justify-between max-md:mt-3 max-md:gap-3">
-          <div className="anim-fade max-md:order-2" style={{ ["--d" as string]: "0.35s" }}>
+          <div className="max-md:order-2">
             <p className="t-lead max-w-xl text-chalk/85 max-md:text-[0.9375rem] max-md:leading-snug">
               {t("We text you photos of the problem before we touch a wrench. You approve every dollar, and the invoice matches the quote.")}
             </p>
@@ -200,7 +329,7 @@ export function Hero({ className }: { className?: string }) {
               />
             </div>
           </div>
-          <div className="anim-fade flex flex-col gap-3 md:items-end max-md:order-1 max-md:flex-row max-md:flex-wrap max-md:items-center max-md:gap-x-3 max-md:gap-y-1.5" style={{ ["--d" as string]: "0.55s" }}>
+          <div className="flex flex-col gap-3 md:items-end max-md:order-1 max-md:flex-row max-md:flex-wrap max-md:items-center max-md:gap-x-3 max-md:gap-y-1.5">
             {biz.rating && (
               <>
                 <div className="flex items-center gap-3 max-md:gap-2">

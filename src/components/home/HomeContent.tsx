@@ -39,7 +39,7 @@ export function HomeContent({ biz = defaultBiz, children }: { biz?: Biz; childre
   return (
     /* Phones reorder with CSS (DOM and desktop stay as they are): services and common problems,
        proof, reviews naming the job, prices, photos, then the form. */
-    <PageShell className="phone:flex phone:flex-col">
+    <PageShell className="home-hold phone:flex phone:flex-col">
       {children}
       <Hero className="phone:order-1" />
       <TrustStrip biz={biz} className="phone:order-4" />
