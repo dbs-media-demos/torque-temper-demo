@@ -1,0 +1,47 @@
+/* Desktop only: imported inside the 3D gate's callback, never by a phone. */
+
+/**
+ * Watches a scene's first 2 s of continuous frames once it's on screen and calls `slow` (once) if
+ * the computer can't carry it: under ~45 fps on average, any single frame over 100 ms, or the scene
+ * itself taking more than `maxCost` ms of script per frame on average (then the page's own scroll
+ * scenes have no room left, even if the frame rate still holds). Frames after a pause (off screen,
+ * hidden tab, an on-demand scene at rest) start a new run and the gap doesn't count.
+ * `done` resolves when it has passed or failed.
+ */
+export function frameWatch(name: string, slow: () => void, { ms = 2000, minFps = 45, maxFrame = 100, maxCost = 4 } = {}) {
+  let last = -1;
+  let total = 0;
+  let frames = 0;
+  let cost = 0;
+  let over = false;
+  let finish = () => {};
+  const done = new Promise<void>((r) => (finish = r));
+  const end = (ok: boolean, why: string) => {
+    over = true;
+    performance.mark(`3d:${name}:watch`, { detail: { ok, why, fps: frames ? Math.round((frames * 1000) / total) : 0, cost: frames ? +(cost / frames).toFixed(2) : 0, frames } });
+    finish();
+    if (!ok) slow();
+  };
+  return {
+    done,
+    /** `t`: the rAF timestamp; `chained`: this frame was asked for by the previous one; `busy`: script ms it took. */
+    tick(t: number, chained: boolean, busy: number) {
+      if (over) return;
+      if (!chained || last < 0 || document.hidden) {
+        last = t;
+        return;
+      }
+      const dt = t - last;
+      last = t;
+      if (dt > maxFrame) return end(false, `frame ${Math.round(dt)} ms`);
+      total += dt;
+      cost += busy;
+      frames++;
+      if (total < ms) return;
+      const fps = (frames * 1000) / total;
+      if (fps < minFps) end(false, "fps");
+      else if (cost / frames > maxCost) end(false, "cost");
+      else end(true, "ok");
+    },
+  };
+}

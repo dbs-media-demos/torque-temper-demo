@@ -1,7 +1,7 @@
 import * as THREE from "three";
-import { RoomEnvironment } from "three/examples/jsm/environments/RoomEnvironment.js";
 import type { SystemId } from "@/content/services";
 import { rounded } from "../brake3d/parts";
+import { breathe, dpr, makeRenderer, roomEnvironment, warmUp } from "../gpu";
 
 /**
  * "Inside your car" (desktop only, loaded behind the 3D gate in CarDiagram.tsx).
@@ -14,7 +14,8 @@ import { rounded } from "../brake3d/parts";
  * swings round to show it; dragging turns the car, scrolling turns it slowly too.
  *
  * When the section comes up, a scan line draws the body from nose to tail and each system lights
- * in turn before it settles on the chosen one. Renders only while something moves and it's on screen.
+ * in turn before it settles on the chosen one. Nothing draws until `warm()` has compiled every shader
+ * and drawn one hidden frame; then it renders only while something moves, it's on screen and the tab is shown.
  * Built from primitives, no model file. Units: metres; the nose points to +x.
  */
 export type XrayCar = {
@@ -24,6 +25,8 @@ export type XrayCar = {
   drag: (dx: number, dy: number) => void;
   setVisible: (v: boolean) => void;
   resize: () => void;
+  /** Compiles the shaders and draws one hidden frame; the canvas may show after this. */
+  warm: () => Promise<void>;
   /** The scan and the roll call of systems, once. */
   reveal: () => void;
   /** Screen pixels of each system's marker. */
@@ -160,9 +163,11 @@ function slice(geo: THREE.BufferGeometry, axis: 0 | 1 | 2, value: number, out: n
 const LINE_VERT = /* glsl */ `varying float vX; varying vec3 vN; varying vec3 vV;
   void main(){ vX = position.x; vec4 mv = modelViewMatrix * vec4(position, 1.0); vV = -mv.xyz; vN = normalMatrix * normal; gl_Position = projectionMatrix * mv; }`;
 
-export function createXrayCar(canvas: HTMLCanvasElement, opts: { onFrame?: () => void; onFirstFrame?: () => void; initial?: SystemId } = {}): XrayCar {
-  const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, alpha: true, powerPreference: "high-performance", preserveDrawingBuffer: false });
-  renderer.debug.checkShaderErrors = false;
+export async function createXrayCar(
+  canvas: HTMLCanvasElement,
+  opts: { strict?: boolean; onFrame?: (t: number, chained: boolean, since: number) => void; initial?: SystemId } = {},
+): Promise<XrayCar> {
+  const renderer = makeRenderer(canvas, opts.strict ?? true);
   renderer.setClearColor(0x000000, 0);
   renderer.outputColorSpace = THREE.SRGBColorSpace;
   renderer.toneMapping = THREE.NeutralToneMapping;
@@ -171,8 +176,7 @@ export function createXrayCar(canvas: HTMLCanvasElement, opts: { onFrame?: () =>
   renderer.shadowMap.type = THREE.PCFShadowMap;
 
   const scene = new THREE.Scene();
-  const pmrem = new THREE.PMREMGenerator(renderer);
-  const env = pmrem.fromScene(new RoomEnvironment(), 0.04).texture;
+  const env = await roomEnvironment(renderer, 0.04);
   scene.environment = env;
   scene.environmentIntensity = 0.55;
 
@@ -217,8 +221,11 @@ export function createXrayCar(canvas: HTMLCanvasElement, opts: { onFrame?: () =>
   const car = new THREE.Group();
   scene.add(car);
 
+  await breathe();
+
   // ── Body: shell + lines ──
   const body = bodyGeometry();
+  await breathe();
   const reveal = { x: -3 };
   const lineUniforms = { uReveal: { value: -3 }, uColor: { value: CHALK.clone() }, uScan: { value: SIGNAL.clone() } };
   const shellMat = new THREE.ShaderMaterial({
@@ -238,10 +245,16 @@ export function createXrayCar(canvas: HTMLCanvasElement, opts: { onFrame?: () =>
   });
   car.add(new THREE.Mesh(body, shellMat));
 
+  await breathe();
   const segs: number[] = [];
-  for (let x = -2.24; x <= 2.36; x += 0.32) slice(body, 0, x, segs);
-  for (const z of [0, 0.62, -0.62]) slice(body, 2, z, segs);
-  slice(body, 1, 0.9, segs);
+  const cuts: [0 | 1 | 2, number][] = [];
+  for (let x = -2.24; x <= 2.36; x += 0.32) cuts.push([0, x]);
+  for (const z of [0, 0.62, -0.62]) cuts.push([2, z]);
+  cuts.push([1, 0.9]);
+  for (let i = 0; i < cuts.length; i++) {
+    slice(body, cuts[i][0], cuts[i][1], segs);
+    if (i % 4 === 3) await breathe();
+  }
   const lineGeo = new THREE.BufferGeometry();
   lineGeo.setAttribute("position", new THREE.Float32BufferAttribute(segs, 3));
   lineGeo.setAttribute("normal", new THREE.Float32BufferAttribute(new Float32Array(segs.length), 3));
@@ -258,6 +271,8 @@ export function createXrayCar(canvas: HTMLCanvasElement, opts: { onFrame?: () =>
       }`,
   });
   car.add(new THREE.LineSegments(lineGeo, lineMat));
+
+  await breathe();
 
   // ── Systems ──
   type Sys = { group: THREE.Group; mat: THREE.MeshStandardMaterial; lit: number; base: THREE.Color };
@@ -308,6 +323,7 @@ export function createXrayCar(canvas: HTMLCanvasElement, opts: { onFrame?: () =>
     add("brakes", cyl(0.17, 0.028, 40), x, AXLE_Y, z - s * 0.1, [Math.PI / 2, 0, 0]);
     add("brakes", box(0.12, 0.09, 0.07), x + 0.1, AXLE_Y + 0.12, z - s * 0.1, [0, 0, -0.7]);
   }
+  await breathe();
   // suspension: coil springs and struts over each wheel
   for (const [x, z] of wheels) {
     const s = Math.sign(z);
@@ -333,6 +349,7 @@ export function createXrayCar(canvas: HTMLCanvasElement, opts: { onFrame?: () =>
   add("electrical", cyl(0.06, 0.1), 1.86, 0.62, -0.36, [Math.PI / 2, 0, 0]);
   tube("electrical", [[1.66, 0.88, -0.5], [1.3, 0.9, -0.5], [0.9, 0.86, -0.4], [0.6, 0.85, -0.2]], 0.014);
   tube("electrical", [[0.9, 0.86, -0.4], [0.4, 0.34, -0.66], [-1.0, 0.34, -0.7], [-2.1, 0.7, -0.62], [-2.3, 0.82, -0.5]], 0.012, 96);
+  await breathe();
   // tyres
   for (const [x, z] of wheels) {
     add("tires", new THREE.TorusGeometry(WHEEL_R - 0.085, 0.085, 18, 64), x, AXLE_Y, z, undefined, systems.tires.mat);
@@ -344,6 +361,8 @@ export function createXrayCar(canvas: HTMLCanvasElement, opts: { onFrame?: () =>
   add("exhaust", new THREE.CapsuleGeometry(0.13, 0.36, 6, 24), -1.78, 0.25, 0.3, [0, 0, Math.PI / 2]);
 
   const markers = Object.fromEntries(SYSTEM_ORDER.map((id) => [id, new THREE.Vector3(...MARK[id])])) as Record<SystemId, THREE.Vector3>;
+
+  await breathe();
 
   // ── State ──
   const state = {
@@ -362,12 +381,15 @@ export function createXrayCar(canvas: HTMLCanvasElement, opts: { onFrame?: () =>
   let raf = 0;
   let last = 0;
   let firstFrame = false;
+  let gone = false;
+  let started = false; // nothing draws in the loop until warm() is done
+  let chained = false; // this frame was asked for by the previous one
   const now = () => performance.now() / 1000;
 
   function resize() {
     size.w = canvas.clientWidth || 1;
     size.h = canvas.clientHeight || 1;
-    renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 1.75));
+    renderer.setPixelRatio(dpr());
     renderer.setSize(size.w, size.h, false);
     camera.aspect = size.w / size.h;
     camera.updateProjectionMatrix();
@@ -421,32 +443,44 @@ export function createXrayCar(canvas: HTMLCanvasElement, opts: { onFrame?: () =>
     return moving;
   }
 
-  function render() {
+  function render(ts: number, wasChained: boolean, since: number) {
     renderer.render(scene, camera);
     if (!firstFrame) {
       firstFrame = true;
       canvas.dataset.ready = "true";
-      opts.onFirstFrame?.();
     }
-    opts.onFrame?.();
+    opts.onFrame?.(ts, wasChained, since);
   }
 
-  function loop() {
+  function loop(ts: number) {
     raf = 0;
-    if (!state.visible) return;
+    const since = performance.now();
+    const wasChained = chained;
+    chained = false;
+    if (!state.visible || document.hidden) return;
     const n = now();
     const dt = Math.min(0.05, n - last);
     last = n;
     const moving = step(dt);
-    render();
-    if (moving) raf = requestAnimationFrame(loop);
-  }
-  function kick() {
-    if (!raf && state.visible) {
-      last = now();
+    render(ts, wasChained, since);
+    if (moving) {
+      chained = true;
       raf = requestAnimationFrame(loop);
     }
   }
+  function kick() {
+    if (!raf && started && state.visible && !document.hidden) {
+      last = now();
+      chained = false;
+      raf = requestAnimationFrame(loop);
+    }
+  }
+  const onTab = () => {
+    if (!document.hidden) return kick();
+    cancelAnimationFrame(raf);
+    raf = 0;
+  };
+  document.addEventListener("visibilitychange", onTab);
 
   const v = new THREE.Vector3();
   const toCam = new THREE.Vector3();
@@ -476,6 +510,12 @@ export function createXrayCar(canvas: HTMLCanvasElement, opts: { onFrame?: () =>
       if (vis) kick();
     },
     resize,
+    async warm() {
+      await warmUp(renderer, scene, camera, () => gone);
+      if (gone) return;
+      started = true;
+      kick();
+    },
     reveal() {
       if (state.revealT0 >= 0) return;
       state.revealT0 = now();
@@ -521,6 +561,8 @@ export function createXrayCar(canvas: HTMLCanvasElement, opts: { onFrame?: () =>
     dispose() {
       cancelAnimationFrame(raf);
       state.visible = false;
+      document.removeEventListener("visibilitychange", onTab);
+      gone = true;
       scene.traverse((o) => {
         const m = o as THREE.Mesh;
         m.geometry?.dispose();
@@ -530,7 +572,6 @@ export function createXrayCar(canvas: HTMLCanvasElement, opts: { onFrame?: () =>
       });
       blobTex.dispose();
       env.dispose();
-      pmrem.dispose();
       renderer.dispose();
     },
   };

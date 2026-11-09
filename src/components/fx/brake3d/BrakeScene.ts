@@ -1,5 +1,5 @@
 import * as THREE from "three";
-import { RoomEnvironment } from "three/examples/jsm/environments/RoomEnvironment.js";
+import { breathe, dpr, makeRenderer, roomEnvironment, warmUp } from "../gpu";
 import { TAU, arcLabel, circle, concentricAnisoMap, drillHoles, extrude, heatMask, lathe, padMap, rotorColorMap, rotorRoughMap, rounded, sector } from "./parts";
 
 /**
@@ -15,13 +15,16 @@ import { TAU, arcLabel, circle, concentricAnisoMap, drillHoles, extrude, heatMas
  * trailing edge of the pads, the disc stops and its track glows, then cools through the heat-tint
  * colours. Scroll (`setProgress`, 0 → 1): the corner comes apart (caliper off, pads out) and the
  * camera pushes in on the worn outer pad, which the page frames, photographs and texts.
- * The pointer turns the corner a few degrees. Renders only while on screen.
+ * The pointer turns the corner a few degrees. Nothing draws until `warm()` has compiled every
+ * shader and drawn one hidden frame; after that it renders only while on screen and the tab is shown.
  */
 export type BrakeCorner = {
   setProgress: (p: number) => void;
   setPointer: (x: number, y: number) => void;
   setVisible: (v: boolean) => void;
   resize: () => void;
+  /** Compiles the shaders and draws one hidden frame, then starts the loop. */
+  warm: () => Promise<void>;
   intro: () => void;
   /** One finished, resting frame (the stills): "desktop" framing or "phone" (centred, closer). */
   still: (view: "desktop" | "phone") => void;
@@ -61,9 +64,11 @@ const smooth = (a: number, b: number, v: number) => {
 };
 const easeInOut = (t: number) => (t < 0.5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2);
 
-export function createBrakeCorner(canvas: HTMLCanvasElement, opts: { onFirstFrame?: () => void; onFrame?: () => void; label?: string; font?: string } = {}): BrakeCorner {
-  const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, alpha: true, powerPreference: "high-performance", preserveDrawingBuffer: false });
-  renderer.debug.checkShaderErrors = false;
+export async function createBrakeCorner(
+  canvas: HTMLCanvasElement,
+  opts: { strict?: boolean; onFrame?: (t: number, chained: boolean, since: number) => void; label?: string; font?: string } = {},
+): Promise<BrakeCorner> {
+  const renderer = makeRenderer(canvas, opts.strict ?? true);
   renderer.setClearColor(0x000000, 0);
   renderer.outputColorSpace = THREE.SRGBColorSpace;
   renderer.toneMapping = THREE.NeutralToneMapping;
@@ -72,13 +77,14 @@ export function createBrakeCorner(canvas: HTMLCanvasElement, opts: { onFirstFram
   renderer.shadowMap.type = THREE.PCFShadowMap;
 
   const scene = new THREE.Scene();
-  const pmrem = new THREE.PMREMGenerator(renderer);
-  const env = pmrem.fromScene(new RoomEnvironment(), 0.035).texture;
+  const env = await roomEnvironment(renderer, 0.035);
   scene.environment = env;
   scene.environmentIntensity = 0.7;
   scene.environmentRotation.set(0.2, -0.9, 0);
 
   const camera = new THREE.PerspectiveCamera(FOV, REF.w / REF.h, 0.5, 60);
+
+  await breathe();
 
   // ── Light: warm key from the upper left (soft shadows), cool rim behind right, shop-orange fill below ──
   const key = new THREE.SpotLight("#ffe6cc", 150, 30, 0.42, 0.9, 1.6);
@@ -99,13 +105,17 @@ export function createBrakeCorner(canvas: HTMLCanvasElement, opts: { onFirstFram
   scene.add(fill);
 
   // ── Materials ──
-  const tex = {
-    color: rotorColorMap(),
-    rough: rotorRoughMap(),
-    aniso: concentricAnisoMap(),
-    heat: heatMask(),
-    pad: padMap(),
-  };
+  const color = rotorColorMap();
+  await breathe();
+  const rough = rotorRoughMap();
+  await breathe();
+  const aniso = concentricAnisoMap();
+  await breathe();
+  const heat = heatMask();
+  await breathe();
+  const pad = padMap();
+  await breathe();
+  const tex = { color, rough, aniso, heat, pad };
   const rotorMat = new THREE.MeshPhysicalMaterial({
     color: "#ffffff",
     map: tex.color,
@@ -150,6 +160,8 @@ export function createBrakeCorner(canvas: HTMLCanvasElement, opts: { onFirstFram
   const plateI = new THREE.Mesh(innerPlate, rotorMat);
   plateI.position.z = -0.14;
   spin.add(shadowy(plateO), shadowy(plateI));
+
+  await breathe();
 
   // curved cooling vanes between the plates
   const VANES = 44;
@@ -229,6 +241,8 @@ export function createBrakeCorner(canvas: HTMLCanvasElement, opts: { onFirstFram
   glowBack.position.z = -0.15;
   spin.add(glowFront, glowBack);
 
+  await breathe();
+
   // ── Caliper (fixed, four-piston) ──
   const span = 0.54;
   // inner edge scalloped round the two piston bores, so it reads as a cast part and not a plain arc
@@ -248,6 +262,7 @@ export function createBrakeCorner(canvas: HTMLCanvasElement, opts: { onFirstFram
   const calBody = new THREE.Mesh(extrude(calOutline, [], { depth: 0.56, bevel: 0.12, bevelSize: 0.06, segments: 10, crease: 1.2 }), caliperMat);
   calBody.position.z = -0.28;
   caliper.add(calBody);
+  await breathe();
   // the shop's name painted round the outboard face
   const labelTex = opts.label ? arcLabel(opts.label.toUpperCase(), 0.95, CAL_A, 0.84, 0.115, 2.6, opts.font ?? "Archivo, sans-serif") : null;
   const labelMat = new THREE.MeshStandardMaterial({ color: "#ffffff", map: labelTex, transparent: true, roughness: 0.4, metalness: 0, polygonOffset: true, polygonOffsetFactor: -2 });
@@ -270,6 +285,8 @@ export function createBrakeCorner(canvas: HTMLCanvasElement, opts: { onFirstFram
   bleed.rotation.z = CAL_A + 0.18 - Math.PI / 2;
   caliper.add(bleed);
   corner.add(shadowy(caliper));
+
+  await breathe();
 
   // ── Pads: worn friction material on a steel backing plate ──
   const padShape = rounded(sector(0.71, 0.975, CAL_A - 0.42, CAL_A + 0.42, 30), 0.015, 3, 3);
@@ -308,6 +325,8 @@ export function createBrakeCorner(canvas: HTMLCanvasElement, opts: { onFirstFram
   rig.add(corner);
   scene.add(rig);
   const BASE = { yaw: -0.62, pitch: 0.1, roll: 0.02 };
+
+  await breathe();
 
   // ── Sparks (streaks) and drifting embers ──
   const SPARKS = 200;
@@ -394,16 +413,19 @@ export function createBrakeCorner(canvas: HTMLCanvasElement, opts: { onFirstFram
   let raf = 0;
   let firstFrame = false;
   let lastT = 0;
+  let gone = false;
+  let started = false; // nothing draws in the loop until warm() is done
+  let chained = false; // this frame was asked for by the previous one
 
   const size = { w: 1, h: 1 };
   function resize() {
-    const dpr = Math.min(window.devicePixelRatio || 1, 1.75);
+    const ratio = dpr();
     size.w = canvas.clientWidth || 1;
     size.h = canvas.clientHeight || 1;
-    renderer.setPixelRatio(dpr);
+    renderer.setPixelRatio(ratio);
     renderer.setSize(size.w, size.h, false);
-    emberMat.uniforms.uScale.value = size.h * dpr * 0.9;
-    headMat.uniforms.uScale.value = size.h * dpr * 0.9;
+    emberMat.uniforms.uScale.value = size.h * ratio * 0.9;
+    headMat.uniforms.uScale.value = size.h * ratio * 0.9;
     kick();
   }
 
@@ -561,13 +583,15 @@ export function createBrakeCorner(canvas: HTMLCanvasElement, opts: { onFirstFram
     if (!firstFrame) {
       firstFrame = true;
       canvas.dataset.ready = "true";
-      opts.onFirstFrame?.();
     }
   }
 
-  function loop() {
+  function loop(ts: number) {
     raf = 0;
-    if (!state.visible) return;
+    const since = performance.now();
+    const wasChained = chained;
+    chained = false;
+    if (!state.visible || document.hidden) return;
     const now = clock.getElapsedTime();
     const dt = Math.min(0.05, now - lastT);
     lastT = now;
@@ -578,15 +602,23 @@ export function createBrakeCorner(canvas: HTMLCanvasElement, opts: { onFirstFram
     emberMat.uniforms.uFade.value = 1 - 0.6 * state.shown;
     pose(dt, now);
     render();
-    opts.onFrame?.();
+    opts.onFrame?.(ts, wasChained, since);
+    chained = true;
     raf = requestAnimationFrame(loop);
   }
   function kick() {
-    if (!raf && state.visible && !state.stillFrame) {
+    if (!raf && started && state.visible && !state.stillFrame && !document.hidden) {
       lastT = clock.getElapsedTime();
+      chained = false;
       raf = requestAnimationFrame(loop);
     }
   }
+  const onTab = () => {
+    if (!document.hidden) return kick();
+    cancelAnimationFrame(raf);
+    raf = 0;
+  };
+  document.addEventListener("visibilitychange", onTab);
 
   const projected = (o: THREE.Object3D) => {
     o.getWorldPosition(tmpV);
@@ -612,6 +644,12 @@ export function createBrakeCorner(canvas: HTMLCanvasElement, opts: { onFirstFram
       if (v) kick();
     },
     resize,
+    async warm() {
+      await warmUp(renderer, scene, camera, () => gone);
+      if (gone) return;
+      started = true;
+      kick();
+    },
     intro() {
       state.t0 = clock.getElapsedTime();
       kick();
@@ -632,6 +670,8 @@ export function createBrakeCorner(canvas: HTMLCanvasElement, opts: { onFirstFram
     dispose() {
       cancelAnimationFrame(raf);
       state.visible = false;
+      document.removeEventListener("visibilitychange", onTab);
+      gone = true;
       scene.traverse((o) => {
         const m = o as THREE.Mesh;
         if (m.geometry) m.geometry.dispose();
@@ -640,7 +680,6 @@ export function createBrakeCorner(canvas: HTMLCanvasElement, opts: { onFirstFram
       for (const t of Object.values(tex)) t.dispose();
       labelTex?.dispose();
       env.dispose();
-      pmrem.dispose();
       renderer.dispose();
     },
   };

@@ -4,7 +4,7 @@ import Link from "next/link";
 import { useEffect, useMemo, useRef, useState } from "react";
 import clsx from "clsx";
 import { useDeskFx, isPhone } from "@/lib/gsap";
-import { after3DGate, stillMode } from "@/lib/three-gate";
+import { after3DGate, markNo3D, stillMode, warmInTurn } from "@/lib/three-gate";
 import type { XrayCar } from "@/components/fx/car3d/XrayCar";
 import { systems as allSystems } from "@/content/systems";
 import { useT } from "@/components/preview/BizContext";
@@ -20,8 +20,10 @@ const still = (id: SystemId) => ({ src: `/images/car/${id}-1280.webp`, srcSet: `
  * a scan draws it nose to tail and each system lights in turn. Hover a marker or pick a chip and
  * that system glows while the camera swings round to it; scrolling turns the car slowly.
  *
- * Phones, tablets, reduced motion and no WebGL: a still rendered from that scene for each system,
- * swapped on tap, with the same chips and the same panel (zero bytes of three.js).
+ * Phones, tablets, reduced motion and no real GPU: a still rendered from that scene for each system,
+ * swapped on tap, with the same chips and the same panel (zero bytes of three.js). On desktop the
+ * scene warms up behind the still while the browser is idle after the hero is ready, not when the
+ * visitor gets here; if its first 2 s of motion run slow, the stills come back for the visit.
  */
 export function CarDiagram() {
   const root = useRef<HTMLDivElement>(null);
@@ -31,6 +33,7 @@ export function CarDiagram() {
   const t = useT();
   const systems = useMemo(() => localSystems(t, allSystems), [t]);
   const [active, setActive] = useState<SystemId>("brakes");
+  const picked = useRef<SystemId>("brakes");
   const [live, setLive] = useState(false);
   const current = systems.find((s) => s.id === active)!;
 
@@ -38,76 +41,119 @@ export function CarDiagram() {
     if (isPhone()) return;
     let disposed = false;
     let detach = () => {};
-    const cancel = after3DGate(async () => {
-      const { createXrayCar } = await import("@/components/fx/car3d/XrayCar");
-      const cv = canvas.current;
-      const box = view.current;
-      if (disposed || !cv || !box) return;
-      const marks = box.querySelectorAll<HTMLElement>("[data-mark]");
-      let s: XrayCar;
-      const follow = () => {
-        const a = s.anchors();
-        marks.forEach((el) => {
-          const p = a[el.dataset.mark as SystemId];
-          el.style.transform = `translate3d(${p.x}px, ${p.y}px, 0)`;
-          el.style.opacity = p.behind ? "0.45" : "1";
-        });
-      };
-      try {
-        s = createXrayCar(cv, { initial: "brakes", onFirstFrame: () => setLive(true), onFrame: () => follow() });
-      } catch {
-        return; // no WebGL after all: the stills stay
-      }
-      scene.current = s;
-      if (stillMode() === "car") {
-        (window as Window & { __carStill?: XrayCar["still"] }).__carStill = s.still;
-        cv.dataset.ready = "true";
-        return;
-      }
-      // the scan + roll call the first time most of it is on screen
-      const io = new IntersectionObserver(
-        ([en]) => {
-          s.setVisible(en.isIntersecting);
-          if (en.intersectionRatio > 0.45) s.reveal();
-        },
-        { threshold: [0, 0.45] },
-      );
-      const ro = new ResizeObserver(() => s.resize());
-      // drag to turn
-      let last: { x: number; y: number } | null = null;
-      const down = (e: PointerEvent) => {
-        if (e.button !== 0 || (e.target as HTMLElement).closest("[data-mark]")) return;
-        last = { x: e.clientX, y: e.clientY };
-        box.setPointerCapture(e.pointerId);
-        box.dataset.dragging = "true";
-      };
-      const move = (e: PointerEvent) => {
-        if (!last) return;
-        s.drag(e.clientX - last.x, e.clientY - last.y);
-        last = { x: e.clientX, y: e.clientY };
-      };
-      const up = () => {
-        last = null;
-        delete box.dataset.dragging;
-      };
-      box.addEventListener("pointerdown", down);
-      box.addEventListener("pointermove", move);
-      box.addEventListener("pointerup", up);
-      box.addEventListener("pointercancel", up);
-      io.observe(box);
-      ro.observe(cv);
-      detach = () => {
-        io.disconnect();
-        ro.disconnect();
-        box.removeEventListener("pointerdown", down);
-        box.removeEventListener("pointermove", move);
-        box.removeEventListener("pointerup", up);
-        box.removeEventListener("pointercancel", up);
-      };
+    let unqueue = () => {};
+    const cancel = after3DGate(() => {
+      unqueue = warmInTurn(1, async () => {
+        const still = stillMode() === "car";
+        performance.mark("3d:car:start");
+        const [{ createXrayCar }, { frameWatch }] = await Promise.all([import("@/components/fx/car3d/XrayCar"), import("@/lib/frame-watch")]);
+        const cv = canvas.current;
+        const box = view.current;
+        if (disposed || !cv || !box) return;
+        const marks = box.querySelectorAll<HTMLElement>("[data-mark]");
+        let s: XrayCar;
+        let on = false;
+        const follow = () => {
+          const a = s.anchors();
+          marks.forEach((el) => {
+            const p = a[el.dataset.mark as SystemId];
+            el.style.transform = `translate3d(${p.x}px, ${p.y}px, 0)`;
+            el.style.opacity = p.behind ? "0.45" : "1";
+          });
+        };
+        // Slow first seconds of motion: back to the stills, for the whole visit. A lighter scene than
+        // the hero (≈0.7 ms of script a frame on a fast desktop), so a lower cost limit: the same ~4x margin.
+        const watch = frameWatch("car", () => {
+          markNo3D("slow");
+          performance.mark("3d:car:fallback");
+          on = false;
+          setLive(false);
+          s.setVisible(false);
+          detach();
+          detach = () => {};
+          window.setTimeout(() => {
+            if (disposed) return; // unmounted meanwhile: the cleanup freed it
+            if (scene.current === s) scene.current = null;
+            s.dispose();
+          }, 800);
+        }, { maxCost: 3 });
+        try {
+          s = await createXrayCar(cv, {
+            strict: !still,
+            initial: picked.current,
+            onFrame: (ts, chained, since) => {
+              if (!on) return;
+              follow();
+              watch.tick(ts, chained, performance.now() - since);
+            },
+          });
+        } catch {
+          if (!still) markNo3D("gpu");
+          return; // no real GPU: the stills stay
+        }
+        if (disposed) {
+          s.dispose(); // unmounted while it was being built
+          return;
+        }
+        scene.current = s;
+        if (still) {
+          (window as Window & { __carStill?: XrayCar["still"] }).__carStill = s.still;
+          cv.dataset.ready = "true";
+          return;
+        }
+        await s.warm();
+        if (disposed) return;
+        performance.mark("3d:car:ready");
+        on = true;
+        follow();
+        setLive(true);
+        // the scan + roll call the first time most of it is on screen
+        const io = new IntersectionObserver(
+          ([en]) => {
+            s.setVisible(en.isIntersecting);
+            if (en.intersectionRatio > 0.45) s.reveal();
+          },
+          { threshold: [0, 0.45] },
+        );
+        const ro = new ResizeObserver(() => s.resize());
+        // drag to turn
+        let last: { x: number; y: number } | null = null;
+        const down = (e: PointerEvent) => {
+          if (e.button !== 0 || (e.target as HTMLElement).closest("[data-mark]")) return;
+          last = { x: e.clientX, y: e.clientY };
+          box.setPointerCapture(e.pointerId);
+          box.dataset.dragging = "true";
+        };
+        const move = (e: PointerEvent) => {
+          if (!last) return;
+          s.drag(e.clientX - last.x, e.clientY - last.y);
+          last = { x: e.clientX, y: e.clientY };
+        };
+        const up = () => {
+          last = null;
+          delete box.dataset.dragging;
+        };
+        box.addEventListener("pointerdown", down);
+        box.addEventListener("pointermove", move);
+        box.addEventListener("pointerup", up);
+        box.addEventListener("pointercancel", up);
+        io.observe(box);
+        ro.observe(cv);
+        detach = () => {
+          io.disconnect();
+          ro.disconnect();
+          box.removeEventListener("pointerdown", down);
+          box.removeEventListener("pointermove", move);
+          box.removeEventListener("pointerup", up);
+          box.removeEventListener("pointercancel", up);
+          up();
+        };
+      });
     });
     return () => {
       disposed = true;
       cancel();
+      unqueue();
       detach();
       scene.current?.dispose();
       scene.current = null;
@@ -127,6 +173,7 @@ export function CarDiagram() {
   /** Hover lights a system; a click or a chip also swings the camera round to it. */
   const select = (id: SystemId, swing = true) => {
     scene.current?.select(id, swing);
+    picked.current = id;
     setActive(id);
   };
 

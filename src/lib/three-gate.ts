@@ -7,8 +7,26 @@
  */
 export const DESKTOP_3D_QUERY = "(min-width: 1024px) and (hover: hover) and (pointer: fine)";
 
+/** Set for the rest of the visit once a scene couldn't get a real GPU or ran slow: every scene stays a still. */
+const NO_3D = "tt-3d";
+
+export function markNo3D(why: "gpu" | "slow") {
+  try {
+    sessionStorage.setItem(NO_3D, why);
+  } catch {}
+}
+
+const saidNo = () => {
+  try {
+    return sessionStorage.getItem(NO_3D) !== null;
+  } catch {
+    return false;
+  }
+};
+
 export function can3D() {
   if (typeof window === "undefined") return false;
+  if (saidNo() && !stillMode()) return false;
   if (!window.matchMedia(DESKTOP_3D_QUERY).matches) return false;
   if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) return false;
   const conn = (navigator as Navigator & { connection?: { saveData?: boolean } }).connection;
@@ -39,6 +57,40 @@ export function after3DGate(yes: () => void, no?: () => void) {
     window.removeEventListener("load", onLoad);
     if (typeof window.cancelIdleCallback === "function") window.cancelIdleCallback(idle);
     window.clearTimeout(idle);
+  };
+}
+
+const idle = () =>
+  new Promise<void>((r) => (typeof window.requestIdleCallback === "function" ? window.requestIdleCallback(() => r(), { timeout: 1500 }) : window.setTimeout(r, 200)));
+
+type Job = { order: number; run: () => Promise<unknown>; cancelled: boolean };
+const jobs: Job[] = [];
+let draining = false;
+
+/**
+ * Scenes warm up one at a time, in page order (`order`), each in an idle moment after the one
+ * before it is ready and has passed its frame check, so building one never janks another.
+ * Only call it from inside an `after3DGate` callback. Returns a cancel function.
+ */
+export function warmInTurn(order: number, run: () => Promise<unknown>) {
+  const job: Job = { order, run, cancelled: false };
+  jobs.push(job);
+  jobs.sort((a, b) => a.order - b.order);
+  if (!draining) {
+    draining = true;
+    (async () => {
+      while (jobs.length) {
+        await idle();
+        const next = jobs.shift()!;
+        // a scene before this one ran slow: this one stays a still too
+        if (next.cancelled || (saidNo() && !stillMode())) continue;
+        await next.run().catch(() => null);
+      }
+      draining = false;
+    })();
+  }
+  return () => {
+    job.cancelled = true;
   };
 }
 

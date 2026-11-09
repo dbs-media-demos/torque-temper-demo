@@ -5,7 +5,7 @@ import { preload } from "react-dom";
 import clsx from "clsx";
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import { useDeskFx, prefersReducedMotion, isPhone } from "@/lib/gsap";
-import { after3DGate, stillMode } from "@/lib/three-gate";
+import { after3DGate, markNo3D, stillMode, warmInTurn } from "@/lib/three-gate";
 import type { AnchorId, BrakeCorner } from "@/components/fx/brake3d/BrakeScene";
 import { BookButton, CallButton, Stars } from "@/components/ui/Bits";
 import { OpenBadge } from "@/components/ui/OpenBadge";
@@ -79,8 +79,9 @@ function Callout({ id, down, reach = 38, delay, className, children }: { id: Anc
  * the "photo sent" text appears. That's the shop's whole promise.
  *
  * The still rendered from that scene is in the server HTML (and is all a phone, a tablet, reduced
- * motion or Save-Data ever gets: zero bytes of three.js); the canvas fades in over it once the 3D
- * gate passes after load. Phones: headline, rating and a Call button with the number all in the
+ * motion, Save-Data or a computer without a real GPU ever gets: zero bytes of three.js). After load
+ * the scene is built and its shaders compiled behind the still, and only then does the canvas fade
+ * in. If its first 2 s run slow, it fades back to the still for the rest of the visit. Phones: headline, rating and a Call button with the number all in the
  * first screen, painted at once, with the next section peeking in below.
  */
 export function Hero({ className }: { className?: string }) {
@@ -94,68 +95,118 @@ export function Hero({ className }: { className?: string }) {
   const [live, setLive] = useState(false);
   const label = biz.preview ? biz.shortName : "Torque & Temper";
 
-  // The 3D corner: only after load, only past the gate, three.js fetched inside the callback.
+  // The 3D corner: only after load, only past the gate, three.js fetched inside the callback, and
+  // first in the warm-up queue.
   useEffect(() => {
     if (isPhone()) return;
     let disposed = false;
     let detach = () => {};
-    const cancel = after3DGate(async () => {
-      const still = stillMode();
-      const [{ createBrakeCorner }] = await Promise.all([
-        import("@/components/fx/brake3d/BrakeScene"),
-        // the name decides the subset (latin-ext for č ć š ž đ)
-        document.fonts?.load("800 64px Archivo", label.toUpperCase()).catch(() => null),
-      ]);
-      const cv = canvas.current;
-      const host = root.current;
-      const st = stage.current;
-      if (disposed || !cv || !host || !st) return;
-      const anchors = st.querySelectorAll<HTMLElement>("[data-anchor]");
-      let s: BrakeCorner;
-      // Callouts follow their points: canvas pixels → % of the 16:9 stage.
-      const follow = () => {
-        const a = s.anchors();
-        const { offsetLeft: l, offsetTop: tp, offsetWidth: w, offsetHeight: h } = st;
-        anchors.forEach((el) => {
-          const p = a[el.dataset.anchor as AnchorId];
-          el.style.left = `${((p.x - l) / w) * 100}%`;
-          el.style.top = `${((p.y - tp) / h) * 100}%`;
+    let unqueue = () => {};
+    const cancel = after3DGate(() => {
+      unqueue = warmInTurn(0, async () => {
+        const still = stillMode();
+        performance.mark("3d:hero:start");
+        const [{ createBrakeCorner }, { frameWatch }] = await Promise.all([
+          import("@/components/fx/brake3d/BrakeScene"),
+          import("@/lib/frame-watch"),
+          // the name decides the subset (latin-ext for č ć š ž đ)
+          document.fonts?.load("800 64px Archivo", label.toUpperCase()).catch(() => null),
+        ]);
+        const cv = canvas.current;
+        const host = root.current;
+        const st = stage.current;
+        if (disposed || !cv || !host || !st) return;
+        const anchors = st.querySelectorAll<HTMLElement>("[data-anchor]");
+        let s: BrakeCorner;
+        let on = false;
+        // Callouts follow their points: canvas pixels → % of the 16:9 stage.
+        const follow = () => {
+          const a = s.anchors();
+          const { offsetLeft: l, offsetTop: tp, offsetWidth: w, offsetHeight: h } = st;
+          anchors.forEach((el) => {
+            const p = a[el.dataset.anchor as AnchorId];
+            el.style.left = `${((p.x - l) / w) * 100}%`;
+            el.style.top = `${((p.y - tp) / h) * 100}%`;
+          });
+        };
+        // Slow first seconds: back to the still (and the callouts to its points), for the whole visit.
+        const watch = frameWatch("hero", () => {
+          markNo3D("slow");
+          performance.mark("3d:hero:fallback");
+          on = false;
+          setLive(false);
+          s.setVisible(false);
+          detach();
+          detach = () => {};
+          anchors.forEach((el) => {
+            const [x, y] = AT_REST[el.dataset.anchor as AnchorId];
+            el.style.left = `${x}%`;
+            el.style.top = `${y}%`;
+          });
+          window.setTimeout(() => {
+            if (disposed) return; // unmounted meanwhile: the cleanup freed it
+            if (scene.current === s) scene.current = null;
+            s.dispose();
+          }, 800);
         });
-      };
-      try {
-        // the stills script renders the plain caliper with ?plain
-        s = createBrakeCorner(cv, { label: still && new URLSearchParams(location.search).has("plain") ? "" : label, font: "Archivo, sans-serif", onFirstFrame: () => setLive(true), onFrame: () => follow() });
-      } catch {
-        return; // no WebGL after all: the still stays
-      }
-      scene.current = s;
-      if (still) {
-        s.still(still === "phone" ? "phone" : "desktop");
-        return;
-      }
-      s.setProgress(progress.current);
-      s.intro();
-      const onMove = (e: PointerEvent) => {
-        const r = host.getBoundingClientRect();
-        s.setPointer(((e.clientX - r.left) / r.width) * 2 - 1, ((e.clientY - r.top) / r.height) * 2 - 1);
-      };
-      const onLeave = () => s.setPointer(0, 0);
-      const io = new IntersectionObserver(([en]) => s.setVisible(en.isIntersecting));
-      const ro = new ResizeObserver(() => s.resize());
-      host.addEventListener("pointermove", onMove);
-      host.addEventListener("pointerleave", onLeave);
-      io.observe(host);
-      ro.observe(cv);
-      detach = () => {
-        host.removeEventListener("pointermove", onMove);
-        host.removeEventListener("pointerleave", onLeave);
-        io.disconnect();
-        ro.disconnect();
-      };
+        try {
+          // the stills script renders the plain caliper with ?plain, on a software GPU
+          s = await createBrakeCorner(cv, {
+            strict: !still,
+            label: still && new URLSearchParams(location.search).has("plain") ? "" : label,
+            font: "Archivo, sans-serif",
+            onFrame: (ts, chained, since) => {
+              if (!on) return;
+              follow();
+              watch.tick(ts, chained, performance.now() - since);
+            },
+          });
+        } catch {
+          if (!still) markNo3D("gpu");
+          return; // no real GPU: the still stays
+        }
+        if (disposed) {
+          s.dispose(); // unmounted while it was being built
+          return;
+        }
+        scene.current = s;
+        if (still) {
+          s.still(still === "phone" ? "phone" : "desktop");
+          return;
+        }
+        s.setProgress(progress.current);
+        await s.warm();
+        if (disposed) return;
+        performance.mark("3d:hero:ready");
+        on = true;
+        follow();
+        setLive(true);
+        s.intro();
+        const onMove = (e: PointerEvent) => {
+          const r = host.getBoundingClientRect();
+          s.setPointer(((e.clientX - r.left) / r.width) * 2 - 1, ((e.clientY - r.top) / r.height) * 2 - 1);
+        };
+        const onLeave = () => s.setPointer(0, 0);
+        const io = new IntersectionObserver(([en]) => s.setVisible(en.isIntersecting));
+        const ro = new ResizeObserver(() => s.resize());
+        host.addEventListener("pointermove", onMove);
+        host.addEventListener("pointerleave", onLeave);
+        io.observe(host);
+        ro.observe(cv);
+        detach = () => {
+          host.removeEventListener("pointermove", onMove);
+          host.removeEventListener("pointerleave", onLeave);
+          io.disconnect();
+          ro.disconnect();
+        };
+        // the next scene warms up once this one has shown it can keep up (or after 4 s at most)
+        await Promise.race([watch.done, new Promise((r) => window.setTimeout(r, 4000))]);
+      });
     });
     return () => {
       disposed = true;
       cancel();
+      unqueue();
       detach();
       scene.current?.dispose();
       scene.current = null;
