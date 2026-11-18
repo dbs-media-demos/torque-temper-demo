@@ -1,4 +1,5 @@
 import { site, fullAddress } from "./site";
+import type { BizLogo } from "./logo";
 
 /**
  * The business a page shows. On the concept site it's the fictional shop in `site.ts`; on a
@@ -27,6 +28,10 @@ export type Biz = {
   rating: { value: number; count: number } | null;
   /** A personalised preview: links to the other pages say "comes with the full site" */
   preview: boolean;
+  /** Their own logo (Forge draws it for the meeting): the page loader, header and footer. null = their name as text */
+  logo: BizLogo | null;
+  /** The towns they serve, their own first ([] = only `area`) */
+  areas: string[];
 };
 
 export const defaultBiz: Biz = {
@@ -43,7 +48,12 @@ export const defaultBiz: Biz = {
   hoursSummary: site.hoursSummary,
   rating: { ...site.rating },
   preview: false,
+  logo: null,
+  areas: [],
 };
+
+/** The towns a preview names: theirs from the CRM, else just their own town. */
+export const areasOf = (biz: Biz) => (biz.areas.length ? biz.areas : biz.area ? [biz.area] : []);
 
 /** "Expertech Automotive" → "EA", "Torque & Temper" → "T&T" (avatar badges). */
 export const initialsOf = (name: string) => {
@@ -87,6 +97,8 @@ type CrmBusiness = {
   hours: Biz["hours"];
   hoursSummary: string;
   rating: Biz["rating"];
+  logo?: { svg?: string } | null;
+  areas?: string[];
 };
 
 export function bizFromCrm(b: CrmBusiness): Biz {
@@ -104,5 +116,7 @@ export function bizFromCrm(b: CrmBusiness): Biz {
     hoursSummary: b.hoursSummary || "",
     rating: b.rating,
     preview: true,
+    logo: typeof b.logo?.svg === "string" && b.logo.svg.trim() ? { svg: b.logo.svg } : null,
+    areas: Array.isArray(b.areas) ? b.areas.filter((a) => typeof a === "string" && a.trim()).slice(0, 8) : [],
   };
 }

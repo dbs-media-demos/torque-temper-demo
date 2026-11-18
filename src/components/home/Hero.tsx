@@ -6,6 +6,7 @@ import clsx from "clsx";
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import { useDeskFx, prefersReducedMotion, isPhone } from "@/lib/gsap";
 import { after3DGate, markNo3D, stillMode, warmInTurn } from "@/lib/three-gate";
+import { whenLoaderDone } from "@/lib/loader";
 import type { AnchorId, BrakeCorner } from "@/components/fx/brake3d/BrakeScene";
 import { BookButton, CallButton, Stars } from "@/components/ui/Bits";
 import { OpenBadge } from "@/components/ui/OpenBadge";
@@ -102,6 +103,7 @@ export function Hero({ className }: { className?: string }) {
     let disposed = false;
     let detach = () => {};
     let unqueue = () => {};
+    let unwait = () => {};
     const cancel = after3DGate(() => {
       unqueue = warmInTurn(0, async () => {
         const still = stillMode();
@@ -181,7 +183,8 @@ export function Hero({ className }: { className?: string }) {
         on = true;
         follow();
         setLive(true);
-        s.intro();
+        // the disc spins down in view, once the lead's logo loader has gone
+        unwait = whenLoaderDone(() => s.intro());
         const onMove = (e: PointerEvent) => {
           const r = host.getBoundingClientRect();
           s.setPointer(((e.clientX - r.left) / r.width) * 2 - 1, ((e.clientY - r.top) / r.height) * 2 - 1);
@@ -207,6 +210,7 @@ export function Hero({ className }: { className?: string }) {
       disposed = true;
       cancel();
       unqueue();
+      unwait();
       detach();
       scene.current?.dispose();
       scene.current = null;

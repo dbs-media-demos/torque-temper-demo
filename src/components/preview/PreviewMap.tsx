@@ -2,7 +2,7 @@ import clsx from "clsx";
 import { Eyebrow, CallButton } from "@/components/ui/Bits";
 import { ArrowRight } from "@/components/ui/Icons";
 import { DAY_NAMES, fmtTime } from "@/lib/hours";
-import type { Biz } from "@/lib/biz";
+import { areasOf, type Biz } from "@/lib/biz";
 import { tOf } from "@/lib/i18n";
 import { DriveIn } from "@/components/ui/ShopTouches";
 
@@ -27,6 +27,18 @@ export function PreviewMap({ biz, className }: { biz: Biz; className?: string })
             {t("Minutes from {area} driveways.", { area: biz.area })}
           </h2>
           {biz.address.full && <p className="t-lead mt-6 max-w-md text-muted max-md:mt-3">{biz.address.full}</p>}
+          {areasOf(biz).length > 1 && (
+            <div className="mt-8 max-md:mt-3">
+              <p className="t-eyebrow text-faint">{t("Drivers come in from")}</p>
+              <ul className="mt-3 flex flex-wrap gap-2 max-md:mt-2 max-md:gap-1.5">
+                {areasOf(biz).map((a) => (
+                  <li key={a} className="border border-line px-3 py-1.5 font-mono text-xs uppercase tracking-[0.12em] max-md:px-2 max-md:py-1 max-md:text-[0.6875rem]">
+                    {a}
+                  </li>
+                ))}
+              </ul>
+            </div>
+          )}
           {week.length > 0 && (
             <dl className="mt-10 grid grid-cols-[auto_1fr] gap-x-8 max-md:!mt-3 border-t border-line font-mono text-sm uppercase tracking-[0.1em]">
               {week.map((h) => (

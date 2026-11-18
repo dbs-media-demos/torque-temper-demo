@@ -2,6 +2,7 @@
 
 import clsx from "clsx";
 import { useBiz } from "@/components/preview/BizContext";
+import { inlineLogo } from "@/lib/logo";
 
 /** Hex nut with a torque stripe: the paint mark a tech adds once a bolt is torqued to spec. */
 export function LogoMark({ className, title }: { className?: string; title?: string }) {
@@ -16,6 +17,17 @@ export function LogoMark({ className, title }: { className?: string; title?: str
 
 export function Logo({ className, compact }: { className?: string; compact?: boolean }) {
   const biz = useBiz();
+  // Their own logo, in the header's ink (currentColor)
+  if (biz.logo) {
+    return (
+      <span
+        role="img"
+        aria-label={biz.name}
+        className={clsx("biz-logo h-9 max-w-[min(15rem,52vw)] transition-transform duration-700 ease-[var(--ease-out-expo)] max-md:h-8 sm:max-w-[19rem]", className)}
+        dangerouslySetInnerHTML={{ __html: inlineLogo(biz.logo.svg) }}
+      />
+    );
+  }
   if (biz.preview) {
     // Their name set in the demo's type; the mark stays as a stand-in until they have a logo
     const long = biz.shortName.length > 18;

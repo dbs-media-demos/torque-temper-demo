@@ -6,7 +6,8 @@ import { areas } from "@/content/areas";
 import { footerNav } from "./nav";
 import { DAY_NAMES, fmtTime } from "@/lib/hours";
 import { site } from "@/lib/site";
-import { defaultBiz, telOf, type Biz } from "@/lib/biz";
+import { areasOf, defaultBiz, telOf, type Biz } from "@/lib/biz";
+import { inlineLogo } from "@/lib/logo";
 import { tOf } from "@/lib/i18n";
 
 export function Footer({ biz = defaultBiz }: { biz?: Biz }) {
@@ -17,7 +18,11 @@ export function Footer({ biz = defaultBiz }: { biz?: Biz }) {
     <footer className="theme-dark relative overflow-hidden border-t border-line pb-28 md:pb-10 phone:pb-[5.5rem]">
       <div className="wrap grid gap-12 pt-20 max-md:grid-cols-2 max-md:gap-x-4 max-md:gap-y-4 max-md:pt-6 md:grid-cols-2 lg:grid-cols-[1.3fr_1fr_1fr_1fr]">
         <div className="flex flex-col gap-6 max-md:col-span-2 max-md:gap-2.5">
-          <LogoMark className="size-14 text-chalk max-md:size-8" />
+          {biz.logo ? (
+            <span role="img" aria-label={biz.name} className="biz-logo h-12 max-w-[20rem] text-chalk max-md:h-9" dangerouslySetInnerHTML={{ __html: inlineLogo(biz.logo.svg) }} />
+          ) : (
+            <LogoMark className="size-14 text-chalk max-md:size-8" />
+          )}
           <p className="max-w-sm text-lg leading-snug text-fg max-md:text-[0.9375rem]">
             {biz.preview ? t("{name}: auto repair in {area}.", { name: biz.name, area: biz.area }) : `Family-owned auto repair in East Dallas since ${site.founded}.`}{" "}
             {t("Photos before any work, prices that match the invoice.")}
@@ -69,6 +74,16 @@ export function Footer({ biz = defaultBiz }: { biz?: Biz }) {
                 </li>
               ))}
             </ul>
+            {col.title === "Help" && biz.preview && areasOf(biz).length > 0 && (
+              <>
+                <p className="t-eyebrow mt-10 text-faint max-md:mt-5">{t("Areas we serve")}</p>
+                <ul className="mt-5 flex flex-col gap-2.5 text-muted max-md:mt-2 max-md:gap-1 max-md:text-[0.875rem]">
+                  {areasOf(biz).map((a) => (
+                    <li key={a}>{a}</li>
+                  ))}
+                </ul>
+              </>
+            )}
             {col.title === "Help" && !biz.preview && (
               <>
                 <p className="t-eyebrow mt-10 text-faint max-md:mt-5">Areas we serve</p>

@@ -382,6 +382,8 @@ export const sr: Record<string, string> = {
 
   // ── Where we are ──
   "Where we are": "Gde smo",
+  "Drivers come in from": "Dolaze nam iz",
+  "Areas we serve": "Odakle su nam mušterije",
   "Minutes from {area} driveways.": "Na par minuta od vas.",
   "Open 24 hours": "Otvoreno 24 sata",
   Closed: "Zatvoreno",

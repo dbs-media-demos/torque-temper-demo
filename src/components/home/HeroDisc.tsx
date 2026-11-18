@@ -3,6 +3,7 @@
 import clsx from "clsx";
 import { useEffect, useRef, useState, type CSSProperties, type ReactNode } from "react";
 import { useDeskFx, prefersReducedMotion } from "@/lib/gsap";
+import { whenLoaderDone } from "@/lib/loader";
 import type { BrakeDisc, DiscGeo } from "@/components/fx/disc2d/BrakeDisc";
 import { HeroCopy, HeroPicture, HeroReceipt, stillOf } from "@/components/home/Hero";
 import { useBiz, useT } from "@/components/preview/BizContext";
@@ -117,6 +118,7 @@ export function HeroDisc({ className }: { className?: string }) {
     if (!mq.matches) return;
     let disposed = false;
     let detach = () => {};
+    let unwait = () => {};
     const reduced = prefersReducedMotion();
     (async () => {
       const [{ createBrakeDisc }] = await Promise.all([
@@ -156,8 +158,11 @@ export function HeroDisc({ className }: { className?: string }) {
         s.rest();
         setPhase("measure");
       } else {
-        setPhase("spin");
-        s.intro();
+        // the disc spins down in view, once the lead's logo loader has gone
+        unwait = whenLoaderDone(() => {
+          setPhase("spin");
+          s.intro();
+        });
       }
       const onMove = (e: PointerEvent) => {
         const r = host.getBoundingClientRect();
@@ -190,6 +195,7 @@ export function HeroDisc({ className }: { className?: string }) {
     return () => {
       disposed = true;
       detach();
+      unwait();
       disc.current?.dispose();
       disc.current = null;
     };
