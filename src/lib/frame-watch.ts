@@ -8,7 +8,11 @@
  * hidden tab, an on-demand scene at rest) start a new run and the gap doesn't count.
  * `done` resolves when it has passed or failed.
  */
-export function frameWatch(name: string, slow: () => void, { ms = 2000, minFps = 45, maxFrame = 100, maxCost = 4 } = {}) {
+export function frameWatch(name: string, slow: () => void, { ms = 2000, minFps = 45, maxFrame = 100, maxCost = 4, grace = 5 } = {}) {
+  // The first frames after a scene appears pay one-off costs (the GPU's first real draw, the canvas
+  // fade starting): on 18 Nov a refresh's first frame took 371 ms on a PC that then ran 112 fps,
+  // and the hero gave up its intro for the still. Those frames don't count.
+  let warm = grace;
   let last = -1;
   let total = 0;
   let frames = 0;
@@ -33,6 +37,10 @@ export function frameWatch(name: string, slow: () => void, { ms = 2000, minFps =
       }
       const dt = t - last;
       last = t;
+      if (warm > 0) {
+        warm--;
+        return;
+      }
       if (dt > maxFrame) return end(false, `frame ${Math.round(dt)} ms`);
       total += dt;
       cost += busy;
