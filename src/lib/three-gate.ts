@@ -7,18 +7,31 @@
  */
 export const DESKTOP_3D_QUERY = "(min-width: 1024px) and (hover: hover) and (pointer: fine)";
 
-/** Set for the rest of the visit once a scene couldn't get a real GPU or ran slow: every scene stays a still. */
+/**
+ * Every scene stays a still for the rest of the visit once a scene couldn't get a real GPU, or ran
+ * slow on two page loads. One slow start (a single frame over 100 ms while the page, the fonts or
+ * the next scene were still loading) only costs that page load: on 18 Nov a refresh right after
+ * the first visit came back with the still and no braking intro, and stayed that way in the tab.
+ */
 const NO_3D = "tt-3d";
+const SLOW = "tt-3d-slow";
+const SLOW_LIMIT = 2;
+
+// This page load ran slow: the scenes after it stay stills too (counted once per load)
+let slowHere = false;
 
 export function markNo3D(why: "gpu" | "slow") {
   try {
-    sessionStorage.setItem(NO_3D, why);
+    if (why === "gpu") sessionStorage.setItem(NO_3D, why);
+    else if (!slowHere) sessionStorage.setItem(SLOW, String(Number(sessionStorage.getItem(SLOW) || 0) + 1));
   } catch {}
+  if (why === "slow") slowHere = true;
 }
 
 const saidNo = () => {
+  if (slowHere) return true;
   try {
-    return sessionStorage.getItem(NO_3D) !== null;
+    return sessionStorage.getItem(NO_3D) !== null || Number(sessionStorage.getItem(SLOW) || 0) >= SLOW_LIMIT;
   } catch {
     return false;
   }
