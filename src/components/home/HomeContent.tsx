@@ -3,6 +3,7 @@ import type { ReactNode } from "react";
 import clsx from "clsx";
 import { PageShell } from "@/components/layout/PageShell";
 import { Hero } from "@/components/home/Hero";
+import { HeroDisc } from "@/components/home/HeroDisc";
 import { TrustStrip } from "@/components/home/TrustStrip";
 import { PhotoApproval } from "@/components/home/PhotoApproval";
 import { ServiceRows } from "@/components/home/ServiceRows";
@@ -32,8 +33,10 @@ const homeFaqs = [generalFaqs[0].items[0], generalFaqs[1].items[0], generalFaqs[
 /**
  * The homepage sections. The concept site renders them as is; a personalised preview
  * (/for/<token>) passes the real business, and the service-area block becomes their map.
+ * `hero`: "3d" is `/` (the brake corner and the X-ray car in three.js on desktop); "flat" is /v2,
+ * the same page without any 3D (a canvas 2D brake disc, the car as its stills, no three.js at all).
  */
-export function HomeContent({ biz = defaultBiz, children }: { biz?: Biz; children?: ReactNode }) {
+export function HomeContent({ biz = defaultBiz, hero = "3d", children }: { biz?: Biz; hero?: "3d" | "flat"; children?: ReactNode }) {
   const t = tOf(biz);
   const sr = biz.preview && biz.lang === "sr";
   return (
@@ -41,7 +44,7 @@ export function HomeContent({ biz = defaultBiz, children }: { biz?: Biz; childre
        proof, reviews naming the job, prices, photos, then the form. */
     <PageShell className="home-hold phone:flex phone:flex-col">
       {children}
-      <Hero className="phone:order-1" />
+      {hero === "flat" ? <HeroDisc className="phone:order-1" /> : <Hero className="phone:order-1" />}
       <TrustStrip biz={biz} className="phone:order-4" />
       <PhotoApproval className="phone:order-7" />
 
@@ -88,7 +91,7 @@ export function HomeContent({ biz = defaultBiz, children }: { biz?: Biz; childre
             <p className="max-w-sm text-muted max-md:text-[0.9375rem] max-md:leading-snug">{t("Hover or tap a system to see what it does, what to watch for and what it usually costs.")}</p>
           </div>
           <div className="mt-14">
-            <CarDiagram />
+            <CarDiagram flat={hero === "flat"} />
           </div>
         </div>
       </section>

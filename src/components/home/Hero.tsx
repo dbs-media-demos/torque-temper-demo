@@ -20,7 +20,7 @@ const DESKTOP_MQ = "(min-width: 640px)";
  * The rendered still of the 3D brake corner (transparent), at the 16:9 frame the scene crops like `cover`.
  * The concept site's caliper carries its name; previews get a plain one (the live 3D paints theirs).
  */
-const stillOf = (plain: boolean) => {
+export const stillOf = (plain: boolean) => {
   const f = (w: number) => `/images/hero-brake${plain ? "-plain" : ""}-${w}.webp`;
   return { src: f(1920), srcSet: `${f(1280)} 1280w, ${f(1920)} 1920w, ${f(2560)} 2560w`, sizes: "max(100vw, 177.78vh)" };
 };
@@ -30,13 +30,13 @@ const stillOf = (plain: boolean) => {
  * the brake still over it. Phones: one image, a still rendered from the same scene with the shop
  * behind it, above the headline. Both preloaded by media query.
  */
-function HeroPicture({ alt, plain }: { alt: string; plain: boolean }) {
+export function HeroPicture({ alt, plain, stillMedia = DESKTOP_MQ }: { alt: string; plain: boolean; stillMedia?: string }) {
   const still = stillOf(plain);
   const { props: desk } = getImageProps({ alt: "", sizes: "100vw", width: 1920, height: 1080, quality: 75, src: "/images/hero-backdrop.jpg" });
   // 75vw: phones get a sharp 2x-ish file rather than a slower 3x one
   const { props: mob } = getImageProps({ alt, sizes: "75vw", width: 1125, height: 1032, quality: 75, src: plain ? "/images/hero-phone-brake-plain.jpg" : "/images/hero-phone-brake.jpg" });
   preload(desk.src, { as: "image", imageSrcSet: desk.srcSet, imageSizes: "100vw", media: DESKTOP_MQ, fetchPriority: "high" });
-  preload(still.src, { as: "image", imageSrcSet: still.srcSet, imageSizes: still.sizes, media: DESKTOP_MQ, fetchPriority: "high" });
+  preload(still.src, { as: "image", imageSrcSet: still.srcSet, imageSizes: still.sizes, media: stillMedia, fetchPriority: "high" });
   preload(mob.src, { as: "image", imageSrcSet: mob.srcSet, imageSizes: "75vw", media: "(max-width: 639px)", fetchPriority: "high" });
   const { srcSet: mobSrcSet, ...rest } = mob;
   return (
@@ -253,16 +253,6 @@ export function Hero({ className }: { className?: string }) {
     { scope: root },
   );
 
-  // Phones always say the service and the town: a tagline or a Serbian headline may not.
-  const townLine = biz.tagline
-    ? biz.tagline.toLowerCase().includes(biz.area.toLowerCase())
-      ? null
-      : t("Auto repair · {area}", { area: biz.area })
-    : t("in {area}", { area: biz.area }).includes(biz.area)
-      ? null
-      : biz.area;
-  const town = townLine && <span className="mt-2.5 hidden text-[0.48em] leading-none tracking-normal text-signal phone:block">{townLine}</span>;
-
   return (
     <section
       ref={root}
@@ -331,87 +321,113 @@ export function Hero({ className }: { className?: string }) {
       </div>
       <div data-flash aria-hidden className="pointer-events-none absolute inset-0 bg-white opacity-0" />
 
-      {/* Copy: painted at once, never faded in */}
-      <div data-copy className="hero-copy wrap relative flex h-full flex-col justify-end pb-24 pt-[calc(var(--header-h)+2rem)] md:pb-14 phone:h-auto phone:flex-1 phone:pb-5 phone:pt-[calc(var(--header-h)+3.25rem)]">
-        <p className="t-eyebrow mb-6 flex items-center gap-3 text-chalk/80 max-md:mb-3 max-md:gap-2 max-md:text-[0.625rem] max-md:tracking-[0.1em]">
-          <span className="stripe" aria-hidden />
-          {biz.preview ? (
-            <span className="min-w-0 truncate">{[biz.name, [biz.address.city, biz.address.region].filter(Boolean).join(", ")].filter(Boolean).join(" · ")}</span>
-          ) : (
-            <>Family-owned · ASE certified · Since {site.founded}</>
-          )}
-        </p>
-        {biz.tagline ? (
-          <h1 id="hero-title" className="t-display max-w-[16ch] text-chalk !text-[clamp(2.8rem,6.4vw,8rem)] [overflow-wrap:anywhere] max-md:!text-[2.6rem]">
-            {biz.tagline}
-            <span className="text-signal">.</span>
-            {town}
-          </h1>
-        ) : (
-          <h1 id="hero-title" className="t-display text-chalk !text-[clamp(3.1rem,7.4vw,9rem)] [overflow-wrap:anywhere] max-md:!text-[min(2.85rem,12.1vw)]">
-            <span className="block">{t("Honest")}</span>
-            <span className="block">{t("auto repair")}</span>
-            <span className="block">
-              {t("in {area}", { area: biz.area })}
-              <span className="text-signal">.</span>
-            </span>
-            {town}
-          </h1>
-        )}
+      <HeroCopy />
 
-        <div data-lead className="mt-8 grid gap-6 md:mt-10 md:grid-cols-[minmax(0,34rem)_auto] md:items-end md:justify-between max-md:mt-3 max-md:gap-3">
-          <div className="max-md:order-2">
-            <p className="t-lead max-w-xl text-chalk/85 max-md:text-[0.9375rem] max-md:leading-snug">
-              {t("We text you photos of the problem before we touch a wrench. You approve every dollar, and the invoice matches the quote.")}
-            </p>
-            <div className="mt-7 flex flex-wrap items-center gap-3 max-md:mt-3 max-md:grid max-md:grid-cols-[minmax(0,1fr)_auto] max-md:gap-2">
-              <BookButton
-                wrapClassName={clsx("inline-block", biz.phone ? "max-md:order-2" : "max-md:col-span-2")}
-                className={clsx("max-md:w-full max-md:!px-4", biz.phone && "max-md:!bg-white/10 max-md:!text-chalk")}
-              >
-                <span className="max-md:hidden">{t("Book a repair")}</span>
-                <span className="md:hidden">{t("Book")}</span>
-              </BookButton>
-              {/* On phones Call leads and shows the number; the bottom bar takes over once this scrolls away */}
-              <CallButton
-                id="hero-call"
-                wrapClassName="inline-block max-md:order-1 max-md:block"
-                className="hidden sm:inline-flex max-md:!flex max-md:w-full max-md:!bg-signal max-md:!px-3 max-md:!text-asphalt max-md:!shadow-none max-md:tracking-[0.06em]"
-              />
-            </div>
-          </div>
-          <div className="flex flex-col gap-3 md:items-end max-md:order-1 max-md:flex-row max-md:flex-wrap max-md:items-center max-md:gap-x-3 max-md:gap-y-1.5">
-            {biz.rating && (
-              <>
-                <div className="flex items-center gap-3 max-md:gap-2">
-                  <Google />
-                  <span className="font-display text-3xl font-extrabold [--wdth:90] max-md:text-2xl">{num(biz, biz.rating.value)}</span>
-                  <Stars value={biz.rating.value} />
-                </div>
-                <p className="font-mono text-[0.72rem] uppercase tracking-[0.14em] text-chalk/70 max-md:text-[0.66rem] max-md:tracking-[0.08em]">{t("{count} Google reviews", { count: biz.rating.count })}</p>
-              </>
-            )}
-            <OpenBadge className="text-chalk/80 max-md:w-full max-md:min-w-0 max-md:text-[0.66rem] max-md:tracking-[0.08em]" />
-          </div>
-        </div>
-      </div>
-
-      {/* "Photo sent" receipt (desktop scroll scene) */}
-      <div
-        data-receipt
-        aria-hidden
-        className="pointer-events-none absolute bottom-[8%] right-[7%] hidden w-[20rem] rounded-2xl border border-white/10 bg-asphalt/90 p-4 opacity-0 backdrop-blur-xl lg:block"
-      >
-        <p className="font-mono text-[0.66rem] uppercase tracking-[0.16em] text-chalk/60">{t("Text message · now")}</p>
-        <p className="mt-2 text-sm leading-snug text-chalk">
-          {biz.preview ? t("Hi Marisol, it's {name}. Photo attached: front pads at 2 mm.", { name: biz.shortName }) : "Hi Marisol, Dana at Torque & Temper. Photo attached: front pads at 2 mm."}{" "}
-          <span className="text-signal">{t("$189, approve?")}</span>
-        </p>
-      </div>
+      <HeroReceipt />
 
       <div aria-hidden className="absolute bottom-6 left-1/2 hidden -translate-x-1/2 flex-col items-center gap-2 desk:flex">
         <span className="scroll-hint h-10 w-px bg-chalk/50" />
       </div>
     </section>
+  );
+}
+
+/** The hero's words, rating and buttons, shared by both homepages (`/` and /v2): painted at once, never faded in. */
+export function HeroCopy() {
+  const biz = useBiz();
+  const t = useT();
+  // Phones always say the service and the town: a tagline or a Serbian headline may not.
+  const townLine = biz.tagline
+    ? biz.tagline.toLowerCase().includes(biz.area.toLowerCase())
+      ? null
+      : t("Auto repair · {area}", { area: biz.area })
+    : t("in {area}", { area: biz.area }).includes(biz.area)
+      ? null
+      : biz.area;
+  const town = townLine && <span className="mt-2.5 hidden text-[0.48em] leading-none tracking-normal text-signal phone:block">{townLine}</span>;
+
+  return (
+    <div data-copy className="hero-copy wrap relative flex h-full flex-col justify-end pb-24 pt-[calc(var(--header-h)+2rem)] md:pb-14 phone:h-auto phone:flex-1 phone:pb-5 phone:pt-[calc(var(--header-h)+3.25rem)]">
+      <p className="t-eyebrow mb-6 flex items-center gap-3 text-chalk/80 max-md:mb-3 max-md:gap-2 max-md:text-[0.625rem] max-md:tracking-[0.1em]">
+        <span className="stripe" aria-hidden />
+        {biz.preview ? (
+          <span className="min-w-0 truncate">{[biz.name, [biz.address.city, biz.address.region].filter(Boolean).join(", ")].filter(Boolean).join(" · ")}</span>
+        ) : (
+          <>Family-owned · ASE certified · Since {site.founded}</>
+        )}
+      </p>
+      {biz.tagline ? (
+        <h1 id="hero-title" className="t-display max-w-[16ch] text-chalk !text-[clamp(2.8rem,6.4vw,8rem)] [overflow-wrap:anywhere] max-md:!text-[2.6rem]">
+          {biz.tagline}
+          <span className="text-signal">.</span>
+          {town}
+        </h1>
+      ) : (
+        <h1 id="hero-title" className="t-display text-chalk !text-[clamp(3.1rem,7.4vw,9rem)] [overflow-wrap:anywhere] max-md:!text-[min(2.85rem,12.1vw)]">
+          <span className="block">{t("Honest")}</span>
+          <span className="block">{t("auto repair")}</span>
+          <span className="block">
+            {t("in {area}", { area: biz.area })}
+            <span className="text-signal">.</span>
+          </span>
+          {town}
+        </h1>
+      )}
+
+      <div data-lead className="mt-8 grid gap-6 md:mt-10 md:grid-cols-[minmax(0,34rem)_auto] md:items-end md:justify-between max-md:mt-3 max-md:gap-3">
+        <div className="max-md:order-2">
+          <p className="t-lead max-w-xl text-chalk/85 max-md:text-[0.9375rem] max-md:leading-snug">
+            {t("We text you photos of the problem before we touch a wrench. You approve every dollar, and the invoice matches the quote.")}
+          </p>
+          <div className="mt-7 flex flex-wrap items-center gap-3 max-md:mt-3 max-md:grid max-md:grid-cols-[minmax(0,1fr)_auto] max-md:gap-2">
+            <BookButton
+              wrapClassName={clsx("inline-block", biz.phone ? "max-md:order-2" : "max-md:col-span-2")}
+              className={clsx("max-md:w-full max-md:!px-4", biz.phone && "max-md:!bg-white/10 max-md:!text-chalk")}
+            >
+              <span className="max-md:hidden">{t("Book a repair")}</span>
+              <span className="md:hidden">{t("Book")}</span>
+            </BookButton>
+            {/* On phones Call leads and shows the number; the bottom bar takes over once this scrolls away */}
+            <CallButton
+              id="hero-call"
+              wrapClassName="inline-block max-md:order-1 max-md:block"
+              className="hidden sm:inline-flex max-md:!flex max-md:w-full max-md:!bg-signal max-md:!px-3 max-md:!text-asphalt max-md:!shadow-none max-md:tracking-[0.06em]"
+            />
+          </div>
+        </div>
+        <div className="flex flex-col gap-3 md:items-end max-md:order-1 max-md:flex-row max-md:flex-wrap max-md:items-center max-md:gap-x-3 max-md:gap-y-1.5">
+          {biz.rating && (
+            <>
+              <div className="flex items-center gap-3 max-md:gap-2">
+                <Google />
+                <span className="font-display text-3xl font-extrabold [--wdth:90] max-md:text-2xl">{num(biz, biz.rating.value)}</span>
+                <Stars value={biz.rating.value} />
+              </div>
+              <p className="font-mono text-[0.72rem] uppercase tracking-[0.14em] text-chalk/70 max-md:text-[0.66rem] max-md:tracking-[0.08em]">{t("{count} Google reviews", { count: biz.rating.count })}</p>
+            </>
+          )}
+          <OpenBadge className="text-chalk/80 max-md:w-full max-md:min-w-0 max-md:text-[0.66rem] max-md:tracking-[0.08em]" />
+        </div>
+      </div>
+    </div>
+  );
+}
+
+/** "Photo sent" receipt at the end of the desktop scroll scene. */
+export function HeroReceipt() {
+  const biz = useBiz();
+  const t = useT();
+  return (
+    <div
+      data-receipt
+      aria-hidden
+      className="pointer-events-none absolute bottom-[8%] right-[7%] hidden w-[20rem] rounded-2xl border border-white/10 bg-asphalt/90 p-4 opacity-0 backdrop-blur-xl lg:block"
+    >
+      <p className="font-mono text-[0.66rem] uppercase tracking-[0.16em] text-chalk/60">{t("Text message · now")}</p>
+      <p className="mt-2 text-sm leading-snug text-chalk">
+        {biz.preview ? t("Hi Marisol, it's {name}. Photo attached: front pads at 2 mm.", { name: biz.shortName }) : "Hi Marisol, Dana at Torque & Temper. Photo attached: front pads at 2 mm."}{" "}
+        <span className="text-signal">{t("$189, approve?")}</span>
+      </p>
+    </div>
   );
 }

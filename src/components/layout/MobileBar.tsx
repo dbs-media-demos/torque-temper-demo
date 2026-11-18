@@ -16,7 +16,7 @@ export function MobileBar() {
   const biz = useBiz();
   const t = useT();
   const pathname = usePathname();
-  const heroCall = !!biz.phone && (pathname === "/" || pathname.startsWith("/for/"));
+  const heroCall = !!biz.phone && (pathname === "/" || pathname === "/v2" || pathname.startsWith("/for/"));
   const [hidden, setHidden] = useState(heroCall);
 
   useEffect(() => {

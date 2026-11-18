@@ -66,7 +66,7 @@ export function Header({ services }: { services: MenuService[] }) {
     };
   }, [menuOpen]);
 
-  const isActive = (href: string) => (href === "/" ? pathname === "/" : pathname.startsWith(href));
+  const isActive = (href: string) => (href === "/" ? pathname === "/" || pathname === "/v2" : pathname.startsWith(href));
 
   return (
     <>

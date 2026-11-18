@@ -22,6 +22,11 @@
   - *SEO is 69 only because the demo is intentionally noindexed (robots meta + robots.txt). With `NEXT_PUBLIC_NOINDEX=false` the only failing audit goes away.
   - Real paint on a warm cache is ~0.3 s; the mobile score is held back by simulated latency and hydration of the animation layer.
 
+## Two homepages: `/` and `/v2` (18 Nov 2026)
+- `/` is the full homepage with the 3D brake hero and the 3D X-ray car. `/v2` (and `/for/<token>/v2` for previews) is the same page with no 3D at all: `HomeContent` takes `hero="3d" | "flat"`, so every section below the hero is shared and a change lands in both. `/v2` is canonical to `/`.
+- The /v2 hero (`components/home/HeroDisc.tsx`, `components/fx/disc2d/BrakeDisc.ts`, canvas 2D): a cross-drilled, slotted brake disc face on, with the orange caliper lettered with the shop's (or the lead's) name. On arrival it spins down from a road test throwing sparks off the pads, the friction ring glows and cools through the temper colours (straw, bronze, violet, blue) while a gauge counts the rotor temperature down (°F, °C for Serbian previews), then the pads and rotor get measured. The pointer turns it a little; scrolling pushes in on the caliper and takes the photo, as on `/`. The disc is placed right of where the headline really ends. Reduced motion: the cooled, measured disc, drawn once.
+- The X-ray car on /v2 is its stills (the same ones phones get). Zero bytes of three.js on /v2 at any width (checked on the production build). Phones and tablets get exactly what `/` gives them.
+
 ## Phones (below 768 px or touch)
 - Decided 7 Nov 2026: simple and fast on phones, desktop untouched at 1024 px and up. Everything is the same DOM with `phone:` / `max-md:` classes; `PHONE_MQ` in `lib/gsap.ts` and the `phone` variant in `globals.css` are the same query.
 - Section order changes with CSS `order` only: hero, services, symptom finder, proof, reviews, prices, photos, car, map, lounge, FAQ, call to action.

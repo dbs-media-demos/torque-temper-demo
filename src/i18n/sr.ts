@@ -21,6 +21,8 @@ export const sr: Record<string, string> = {
   "Bay 03 · lift up · 7:42 am": "Dizalica 03 · gore · 7:42",
   "Lug M12 · 110 N·m": "Navrtka M12 · 110 N·m",
   "Photo 01 / 12 · front pads": "Slika 01 / 12 · prednje pločice",
+  "Rotor temp · after the road test": "Disk posle probne vožnje",
+  "Cool enough to measure": "Ohlađen, može da se meri",
   "{count} Google reviews": "{count} Google recenzija",
   "Text message · now": "Viber · sada",
   "Hi Marisol, it's {name}. Photo attached: front pads at 2 mm.": "Zdravo Marija, ovde {name}. Šaljem sliku: prednje pločice na 2 mm.",

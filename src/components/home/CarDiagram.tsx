@@ -24,8 +24,9 @@ const still = (id: SystemId) => ({ src: `/images/car/${id}-1280.webp`, srcSet: `
  * swapped on tap, with the same chips and the same panel (zero bytes of three.js). On desktop the
  * scene warms up behind the still while the browser is idle after the hero is ready, not when the
  * visitor gets here; if its first 2 s of motion run slow, the stills come back for the visit.
+ * `flat` (the homepage without 3D, /v2): the stills for everyone, and three.js is never asked for.
  */
-export function CarDiagram() {
+export function CarDiagram({ flat = false }: { flat?: boolean }) {
   const root = useRef<HTMLDivElement>(null);
   const view = useRef<HTMLDivElement>(null);
   const canvas = useRef<HTMLCanvasElement>(null);
@@ -38,7 +39,7 @@ export function CarDiagram() {
   const current = systems.find((s) => s.id === active)!;
 
   useEffect(() => {
-    if (isPhone()) return;
+    if (flat || isPhone()) return;
     let disposed = false;
     let detach = () => {};
     let unqueue = () => {};
@@ -158,7 +159,7 @@ export function CarDiagram() {
       scene.current?.dispose();
       scene.current = null;
     };
-  }, []);
+  }, [flat]);
 
   // scrolling past turns the car a little
   useDeskFx(
