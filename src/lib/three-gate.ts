@@ -31,7 +31,8 @@ export function markNo3D(why: "gpu" | "slow") {
 const saidNo = () => {
   if (slowHere) return true;
   try {
-    return sessionStorage.getItem(NO_3D) !== null || Number(sessionStorage.getItem(SLOW) || 0) >= SLOW_LIMIT;
+    // only "gpu" counts under the old key: a tab's "slow" from before this change doesn't hold
+    return sessionStorage.getItem(NO_3D) === "gpu" || Number(sessionStorage.getItem(SLOW) || 0) >= SLOW_LIMIT;
   } catch {
     return false;
   }
