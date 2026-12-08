@@ -270,3 +270,85 @@ export function WarningLamp({ className }: { className?: string }) {
     </svg>
   );
 }
+
+/**
+ * Amenities: the courtesy shuttle. As the section scrolls in it pulls up to its stop, wheels
+ * turning, taps the brakes, and its sliding door rolls back on a lit cabin. Scrubbed to the
+ * scroll, so scrolling back reverses it. The resting state (parked, door open) is the markup,
+ * so phones, reduced motion and no JS simply show it there.
+ */
+export function ShuttleVan({ className }: { className?: string }) {
+  const ref = useRef<HTMLDivElement>(null);
+
+  useDeskFx(
+    ({ gsap }) => {
+      const el = ref.current;
+      if (!el || prefersReducedMotion()) return;
+      const van = el.querySelector<HTMLElement>("[data-van]");
+      const door = el.querySelector("[data-door]");
+      const cabin = el.querySelector("[data-cabin]");
+      const brake = el.querySelector("[data-brake]");
+      const wheels = el.querySelectorAll<SVGGElement>("[data-wheel]");
+      if (!van) return;
+      const distance = van.offsetLeft + van.offsetWidth + 8;
+      // 96 units ↔ the van's width; wheel radius 6 units
+      const r = (6 * van.offsetWidth) / 96;
+      const turns = (distance / (2 * Math.PI * r)) * 360;
+      wheels.forEach((w) => gsap.set(w, { svgOrigin: `${w.dataset.wheel} 35` }));
+      gsap
+        .timeline({
+          defaults: { ease: "none" },
+          scrollTrigger: { trigger: el, start: "top 98%", end: "top 40%", scrub: 0.6 },
+        })
+        .fromTo(van, { x: -distance }, { x: 0, duration: 0.6, ease: "power2.out" }, 0)
+        .fromTo(wheels, { rotate: -turns }, { rotate: 0, duration: 0.6, ease: "power2.out" }, 0)
+        .fromTo(brake, { opacity: 0.25 }, { opacity: 1, duration: 0.04, repeat: 1, yoyo: true }, 0.52)
+        .fromTo(door, { x: 0 }, { x: -18, duration: 0.3, ease: "power1.inOut" }, 0.66)
+        .fromTo(cabin, { opacity: 0 }, { opacity: 0.55, duration: 0.24 }, 0.7);
+    },
+    { scope: ref },
+  );
+
+  return (
+    <div ref={ref} aria-hidden className={clsx("relative h-16 overflow-hidden", className)}>
+      {/* kerb */}
+      <span className="absolute inset-x-0 bottom-[5px] border-b border-dashed border-line-strong" />
+      {/* the shuttle stop */}
+      <svg viewBox="0 0 14 44" className="absolute bottom-[5px] right-1 h-14 text-signal">
+        <path d="M7 44 V12" stroke="currentColor" strokeOpacity=".7" strokeWidth="1.4" />
+        <rect x="1" y="1" width="12" height="12" rx="1.5" fill="currentColor" />
+        <path d="M4 9.5 V5 Q4 3.8 5.2 3.8 H8.8 Q10 3.8 10 5 V9.5 M4 7 H10" fill="none" stroke="var(--bg)" strokeWidth="1.1" />
+      </svg>
+      <div data-van className="absolute bottom-[5px] right-7 w-32 text-fg">
+        <svg viewBox="0 0 96 42" className="block w-full overflow-visible">
+          {/* high-roof van, facing right */}
+          <path d="M4 35 V10 Q4 5 9 5 H63 Q67 5 70 8 L81 19 Q90 20.5 92 24 V35 Z" fill="currentColor" />
+          {/* cab glass and the rear windows */}
+          <path d="M67 10 L77 20 H67 Z" fill="var(--bg)" opacity=".75" />
+          <rect x="9" y="10" width="11" height="7" rx="1" fill="var(--bg)" opacity=".75" />
+          {/* the doorway, lit once the door is back */}
+          <rect x="41" y="9" width="19" height="25" fill="var(--bg)" />
+          <rect data-cabin x="41" y="9" width="19" height="25" fill="#ff5b1f" opacity=".55" />
+          <path d="M45 30 H57 V25 Q57 22 54 22 H48 Q45 22 45 25 Z" fill="var(--bg)" opacity=".85" />
+          {/* sliding door on its rail */}
+          <g data-door transform="translate(-18 0)">
+            <rect x="41" y="9" width="19" height="25" fill="currentColor" stroke="var(--bg)" strokeWidth=".8" />
+            <rect x="44" y="12" width="13" height="7" rx="1" fill="var(--bg)" opacity=".75" />
+            <rect x="43" y="22" width="4" height="1.4" rx=".7" fill="var(--bg)" />
+          </g>
+          <path d="M41 9.5 H64" stroke="var(--bg)" strokeWidth=".8" opacity=".6" />
+          <rect x="4" y="26" width="88" height="1.6" fill="#ff5b1f" />
+          <rect data-brake x="3" y="20" width="2.4" height="4" rx=".6" fill="#ff3b30" opacity=".25" />
+          <rect x="89.5" y="22" width="2.5" height="2.2" rx=".6" fill="var(--bg)" opacity=".8" />
+          {[20, 74].map((x) => (
+            <g key={x} data-wheel={x}>
+              <circle cx={x} cy="35" r="6" fill="currentColor" stroke="var(--bg)" strokeWidth="1.4" />
+              <circle cx={x} cy="35" r="2" fill="var(--bg)" />
+              <path d={`M${x} 30.6 V33 M${x} 37 V39.4`} stroke="var(--bg)" strokeWidth="1" />
+            </g>
+          ))}
+        </svg>
+      </div>
+    </div>
+  );
+}
