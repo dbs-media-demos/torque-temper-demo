@@ -181,7 +181,7 @@ export function CarDiagram({ flat = false }: { flat?: boolean }) {
   return (
     <div ref={root} data-tool className="grid gap-10 max-md:grid-cols-[minmax(0,1fr)] max-md:gap-3 lg:grid-cols-[1fr_20rem] lg:gap-10">
       <div className="relative">
-        <div ref={view} className={clsx("relative aspect-[16/9] select-none", live && "cursor-grab data-[dragging]:cursor-grabbing")}>
+        <div ref={view} className={clsx("relative aspect-[16/9] select-none lg:-mt-14 lg:aspect-[8/5]", live && "cursor-grab data-[dragging]:cursor-grabbing")}>
           <div className={clsx("absolute inset-0 transition-opacity duration-700", live && "opacity-0")}>
           {/* eslint-disable-next-line @next/next/no-img-element -- pre-sized transparent stills (next/image would only re-encode them) */}
           <img
@@ -192,7 +192,7 @@ export function CarDiagram({ flat = false }: { flat?: boolean }) {
             alt={t("X-ray diagram of a car showing its main systems. The {system} system is highlighted.", { system: current.label.toLowerCase() })}
             loading="lazy"
             decoding="async"
-            className="anim-fade absolute inset-0 size-full object-contain"
+            className="anim-fade absolute inset-0 size-full object-contain lg:object-cover"
             style={{ ["--d" as string]: "-0.1s" }}
           />
           </div>

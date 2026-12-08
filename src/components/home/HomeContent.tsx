@@ -79,18 +79,20 @@ export function HomeContent({ biz = defaultBiz, hero = "3d", children }: { biz?:
       </section>
 
       {/* X-ray car */}
-      <section aria-labelledby="xray-title" className="theme-graphite blueprint relative overflow-hidden py-24 lg:py-32 phone:order-9">
+      {/* Desktop: the car starts right under the heading (its canvas tucks up into the heading's
+          bottom margin, where the scene is only empty floor) with the system card beside it. */}
+      <section aria-labelledby="xray-title" className="theme-graphite blueprint relative overflow-hidden py-24 lg:pb-28 lg:pt-24 phone:order-9">
         <div className="wrap">
-          <div className="flex flex-wrap items-end justify-between gap-6 max-md:gap-2">
+          <div className="flex flex-wrap items-end justify-between gap-6 max-md:gap-2 lg:flex-nowrap">
             <div>
               <Eyebrow>{t("Inside your car")}</Eyebrow>
-              <h2 id="xray-title" className="t-h2 mt-5 max-w-[16ch] max-md:mt-3 max-md:max-w-none">
+              <h2 id="xray-title" className="t-h2 mt-5 max-w-[16ch] max-md:mt-3 max-md:max-w-none lg:max-w-[19ch]">
                 {t("Point at the problem. We'll take it from there.")}
               </h2>
             </div>
-            <p className="max-w-sm text-muted max-md:text-[0.9375rem] max-md:leading-snug">{t("Hover or tap a system to see what it does, what to watch for and what it usually costs.")}</p>
+            <p className="max-w-sm text-muted max-md:text-[0.9375rem] max-md:leading-snug lg:w-[20rem] lg:shrink-0">{t("Hover or tap a system to see what it does, what to watch for and what it usually costs.")}</p>
           </div>
-          <div className="mt-14">
+          <div className="mt-14 lg:mt-8">
             <CarDiagram flat={hero === "flat"} />
           </div>
         </div>
