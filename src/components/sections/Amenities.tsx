@@ -42,7 +42,7 @@ export function Amenities({ biz = defaultBiz, className }: { biz?: Biz; classNam
             <Image src="/images/lounge-lamp.jpg" alt={t("A quiet corner of the lounge with a lamp and wooden table")} fill sizes="(min-width: 1024px) 27vw, (min-width: 768px) 50vw, 62vw" quality={65} className="object-cover" />
           </DoorReveal>
           <div className="col-span-3 flex flex-col justify-end gap-3 border border-line p-5 max-md:w-[62vw] max-md:shrink-0 max-md:snap-start max-md:gap-1.5 max-md:p-3">
-            <ShuttleVan className="mb-auto max-md:hidden" />
+            <ShuttleVan className="my-auto max-md:hidden" />
             <p className="font-display text-5xl font-black [--wdth:70] max-md:text-[1.9rem]">{t("5 mi")}</p>
             <p className="text-sm text-muted max-md:text-[0.72rem] max-md:leading-snug">{t("Free shuttle radius, 7:30 am to 5 pm. Loaner cars for repairs longer than a day.")}</p>
           </div>

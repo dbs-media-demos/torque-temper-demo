@@ -310,16 +310,16 @@ export function ShuttleVan({ className }: { className?: string }) {
   );
 
   return (
-    <div ref={ref} aria-hidden className={clsx("relative h-16 overflow-hidden", className)}>
+    <div ref={ref} aria-hidden className={clsx("relative h-[6.5rem] overflow-hidden", className)}>
       {/* kerb */}
       <span className="absolute inset-x-0 bottom-[5px] border-b border-dashed border-line-strong" />
       {/* the shuttle stop */}
-      <svg viewBox="0 0 14 44" className="absolute bottom-[5px] right-1 h-14 text-signal">
+      <svg viewBox="0 0 14 44" className="absolute bottom-[5px] right-1 h-[5.5rem] text-signal">
         <path d="M7 44 V12" stroke="currentColor" strokeOpacity=".7" strokeWidth="1.4" />
         <rect x="1" y="1" width="12" height="12" rx="1.5" fill="currentColor" />
         <path d="M4 9.5 V5 Q4 3.8 5.2 3.8 H8.8 Q10 3.8 10 5 V9.5 M4 7 H10" fill="none" stroke="var(--bg)" strokeWidth="1.1" />
       </svg>
-      <div data-van className="absolute bottom-[5px] right-7 w-32 text-fg">
+      <div data-van className="absolute bottom-[5px] right-10 w-[min(13rem,64%)] text-fg">
         <svg viewBox="0 0 96 42" className="block w-full overflow-visible">
           {/* high-roof van, facing right */}
           <path d="M4 35 V10 Q4 5 9 5 H63 Q67 5 70 8 L81 19 Q90 20.5 92 24 V35 Z" fill="currentColor" />

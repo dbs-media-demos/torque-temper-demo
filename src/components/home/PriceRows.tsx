@@ -53,22 +53,24 @@ export function PriceRows({ rows }: { rows: PriceRow[] }) {
         if (!lead) return;
         gsap.set(fill, { scaleX: 0, transformOrigin: "0 50%" });
         gsap.set(head, { x: 0, opacity: 0 });
-        gsap.set(reels, { yPercent: 0 });
-        const tl = gsap
-          .timeline({ paused: true })
-          .set(fill, { backgroundColor: "#ff5b1f" })
-          .to(head, { opacity: 1, duration: 0.08 }, 0)
-          .to(fill, { scaleX: 1, duration: 0.7, ease: "power3.inOut" }, 0)
-          .to(head, { x: () => lead.offsetWidth, duration: 0.7, ease: "power3.inOut" }, 0)
-          .to(head, { opacity: 0, duration: 0.2 }, 0.62)
-          .to(reels, { yPercent: -50, duration: 0.34, stagger: 0.05, ease: "back.out(2.2)" }, 0.55)
-          .to(fill, { backgroundColor: getComputedStyle(row).color, opacity: 0.45, duration: 0.9, ease: "power1.out" }, 0.9);
-        ScrollTrigger.create({
-          trigger: row,
-          start: "top 55%",
-          onEnter: () => tl.play(),
-          onLeaveBack: () => tl.reverse(),
-        });
+        gsap.set(reels, { y: 0, yPercent: -50 }); // take over the inline translateY(-50%)
+        // The reels rest on the real price; the tick only flicks back a digit for a moment.
+        const sweep = () => {
+          gsap.killTweensOf([fill, head, ...reels]);
+          gsap.set(fill, { scaleX: 0, opacity: 1, backgroundColor: "#ff5b1f" });
+          gsap.set(head, { x: 0, opacity: 1 });
+          gsap.to(fill, { scaleX: 1, duration: 0.7, ease: "power3.inOut" });
+          gsap.to(head, { x: lead.offsetWidth, duration: 0.7, ease: "power3.inOut" });
+          gsap.to(head, { opacity: 0, duration: 0.2, delay: 0.62 });
+          gsap.fromTo(reels, { yPercent: 0 }, { yPercent: -50, duration: 0.34, stagger: 0.05, delay: 0.58, ease: "back.out(2.2)", immediateRender: false });
+          gsap.to(fill, { backgroundColor: getComputedStyle(row).color, opacity: 0.32, duration: 0.9, delay: 0.9, ease: "power1.out" });
+        };
+        const clear = () => {
+          gsap.killTweensOf([fill, head]);
+          gsap.set(head, { opacity: 0 });
+          gsap.to(fill, { opacity: 0, duration: 0.3, onComplete: () => void gsap.set(fill, { scaleX: 0 }) });
+        };
+        ScrollTrigger.create({ trigger: row, start: "top 55%", onEnter: sweep, onLeaveBack: clear });
       });
     },
     { scope: ref },
