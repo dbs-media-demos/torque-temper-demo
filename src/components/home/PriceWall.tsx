@@ -1,9 +1,7 @@
-import Link from "next/link";
 import clsx from "clsx";
 import { Eyebrow } from "@/components/ui/Bits";
 import { Odometer } from "@/components/ui/Odometer";
-import { Reveal } from "@/components/ui/Reveal";
-import { ArrowUpRight } from "@/components/ui/Icons";
+import { PriceRows } from "@/components/home/PriceRows";
 import { defaultBiz, type Biz } from "@/lib/biz";
 import { tOf } from "@/lib/i18n";
 import { RollIn } from "@/components/ui/ShopTouches";
@@ -68,18 +66,7 @@ export function PriceWall({ biz = defaultBiz, className }: { biz?: Biz; classNam
         </div>
 
         <div>
-          <Reveal stagger={0.05} as="ul" className="border-t border-fg">
-            {popular.map((p) => (
-              <li key={p.job} className="border-b border-line">
-                <Link href={`/services/${p.slug}`} className="group flex items-baseline gap-4 py-5 max-md:gap-2 max-md:py-2">
-                  <span className="text-lg transition-colors group-hover:text-signal max-md:text-[0.9375rem] max-md:leading-snug">{t(p.job)}</span>
-                  <span aria-hidden className="mb-1.5 flex-1 border-b border-dotted border-line-strong" />
-                  <span className="font-mono text-lg max-md:whitespace-nowrap max-md:text-[0.8125rem]">{t(p.price)}</span>
-                  <ArrowUpRight className="self-center text-faint transition-colors group-hover:text-signal" />
-                </Link>
-              </li>
-            ))}
-          </Reveal>
+          <PriceRows rows={popular.map((p) => ({ ...p, job: t(p.job), price: t(p.price) }))} />
           <p className="mt-6 text-sm text-muted max-md:mt-3 max-md:text-xs">
             {t("*Diagnosis credited toward the repair. Prices for most cars and light trucks; European and heavy-duty vehicles may vary. Financing: 0% for 6 months on repairs over $500, with approved credit.")}
           </p>
