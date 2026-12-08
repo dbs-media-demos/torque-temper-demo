@@ -79,7 +79,7 @@ no third-party 3D assets). Their stills are rendered from those scenes by `scrip
 
 | File | What |
 |---|---|
-| hero-backdrop.jpg | shop-night.jpg (Lorenzo Fustaino, Unsplash), softened and darkened |
+| hero-backdrop-lift.jpg | shop-night.jpg (Lorenzo Fustaino, Unsplash), softened and darkened, then brightened 20% (8 Dec 2026) |
 | hero-brake-*.webp, hero-brake-plain-*.webp | the 3D brake corner, transparent (concept name / plain caliper for previews) |
 | hero-phone-brake.jpg, hero-phone-brake-plain.jpg | the 3D brake corner over hero-backdrop.jpg, framed for phones |
 | car/*.webp | the X-ray car, one per system lit |

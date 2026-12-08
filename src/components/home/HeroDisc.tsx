@@ -273,8 +273,8 @@ export function HeroDisc({ className }: { className?: string }) {
             alt={t("A front brake on the lift at {shop}: the disc, the orange caliper and the pads", { shop: biz.preview ? biz.shortName : "Torque & Temper" })}
           />
         </div>
-        <div className="hero-shade absolute inset-0 bg-gradient-to-t from-asphalt via-asphalt/20 to-asphalt/30 max-md:from-[44%] max-md:via-asphalt/55 max-md:via-[60%] max-md:to-transparent" />
-        <div className="hero-shade absolute inset-0 bg-gradient-to-r from-asphalt/75 via-asphalt/10 to-transparent max-md:hidden" />
+        <div className="hero-shade absolute inset-0 bg-gradient-to-t from-asphalt via-asphalt/12 to-asphalt/20 max-md:from-[44%] max-md:via-asphalt/55 max-md:via-[60%] max-md:to-transparent" />
+        <div className="hero-shade absolute inset-0 bg-gradient-to-r from-asphalt/75 via-asphalt/5 to-transparent max-md:hidden" />
 
         {/* Tablets: `/`'s still, exactly as there. A big screen with a mouse matches no source and keeps the pixel. */}
         <div className="hero-stage pointer-events-none max-sm:hidden desk:hidden">

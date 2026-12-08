@@ -33,7 +33,7 @@ export const stillOf = (plain: boolean) => {
  */
 export function HeroPicture({ alt, plain, stillMedia = DESKTOP_MQ }: { alt: string; plain: boolean; stillMedia?: string }) {
   const still = stillOf(plain);
-  const { props: desk } = getImageProps({ alt: "", sizes: "100vw", width: 1920, height: 1080, quality: 75, src: "/images/hero-backdrop.jpg" });
+  const { props: desk } = getImageProps({ alt: "", sizes: "100vw", width: 1920, height: 1080, quality: 75, src: "/images/hero-backdrop-lift.jpg" });
   // 75vw: phones get a sharp 2x-ish file rather than a slower 3x one
   const { props: mob } = getImageProps({ alt, sizes: "75vw", width: 1125, height: 1032, quality: 75, src: plain ? "/images/hero-phone-brake-plain.jpg" : "/images/hero-phone-brake.jpg" });
   preload(desk.src, { as: "image", imageSrcSet: desk.srcSet, imageSizes: "100vw", media: DESKTOP_MQ, fetchPriority: "high" });
@@ -268,8 +268,8 @@ export function Hero({ className }: { className?: string }) {
         <div data-media className="absolute inset-0 [animation:hero-zoom_2.4s_var(--ease-out-expo)_both] phone:animate-none">
           <HeroPicture plain={biz.preview} alt={t("A front brake on the lift at {shop}: the disc, the orange caliper and the pads", { shop: biz.preview ? biz.shortName : "Torque & Temper" })} />
         </div>
-        <div className="hero-shade absolute inset-0 bg-gradient-to-t from-asphalt via-asphalt/20 to-asphalt/30 max-md:from-[44%] max-md:via-asphalt/55 max-md:via-[60%] max-md:to-transparent" />
-        <div className="hero-shade absolute inset-0 bg-gradient-to-r from-asphalt/75 via-asphalt/10 to-transparent max-md:hidden" />
+        <div className="hero-shade absolute inset-0 bg-gradient-to-t from-asphalt via-asphalt/12 to-asphalt/20 max-md:from-[44%] max-md:via-asphalt/55 max-md:via-[60%] max-md:to-transparent" />
+        <div className="hero-shade absolute inset-0 bg-gradient-to-r from-asphalt/75 via-asphalt/5 to-transparent max-md:hidden" />
 
         {/* The 16:9 stage: the still, then the live canvas over it, and the labels on the parts */}
         <div className="hero-stage pointer-events-none max-sm:hidden">
