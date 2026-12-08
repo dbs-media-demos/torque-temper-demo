@@ -1,7 +1,6 @@
 import Link from "next/link";
 import clsx from "clsx";
 import type { ReactNode } from "react";
-import { Star } from "./Icons";
 import { JsonLd } from "@/components/seo/JsonLd";
 import { breadcrumbSchema, graph } from "@/lib/schema";
 
@@ -14,15 +13,7 @@ export function Eyebrow({ children, className }: { children: ReactNode; classNam
   );
 }
 
-export function Stars({ value = 5, className }: { value?: number; className?: string }) {
-  return (
-    <span className={clsx("inline-flex gap-0.5 text-signal", className)} aria-label={`${value} out of 5 stars`} role="img">
-      {Array.from({ length: 5 }, (_, i) => (
-        <Star key={i} filled={i < Math.round(value)} />
-      ))}
-    </span>
-  );
-}
+export { Stars } from "./Stars";
 
 export type Crumb = { name: string; path: string };
 

@@ -14,6 +14,9 @@ export function SiteChrome({ children, biz }: { children: ReactNode; biz?: Biz }
   const menu = services.map((s) => ({ slug: s.slug, image: s.image, name: t(s.name), priceFrom: t(s.priceFrom), eyebrow: t(s.eyebrow), tagline: t(s.tagline), spec: t(s.spec) }));
   return (
     <>
+      <a href="#main" className="btn btn-signal fixed left-4 top-4 z-[300] -translate-y-24 focus:translate-y-0">
+        {t("Skip to content")}
+      </a>
       <Header services={menu} />
       {children}
       <Footer biz={biz} />

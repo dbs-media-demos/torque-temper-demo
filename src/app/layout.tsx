@@ -25,9 +25,6 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
   return (
     <html lang="en-US" suppressHydrationWarning>
       <body className="theme-dark min-h-screen">
-        <a href="#main" className="btn btn-signal fixed left-4 top-4 z-[300] -translate-y-24 focus:translate-y-0">
-          Skip to content
-        </a>
         <SmoothScroll />
         {/* Header, footer and the rest of the chrome come from (site)/layout or for/[token]/layout */}
         {children}

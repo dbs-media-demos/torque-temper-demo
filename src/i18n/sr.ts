@@ -471,4 +471,7 @@ export const sr: Record<string, string> = {
   "Auto repair · {area}": "Auto servis · {area}",
   "Auto repair": "Auto servis",
   "{rating} / 5 · {count} Google reviews": "{rating} / 5 · {count} Google recenzija",
+  // ── Accessibility ──
+  "Skip to content": "Preskoči na sadržaj",
+  "{value} out of 5 stars": "{value} od 5 zvezdica",
 };
