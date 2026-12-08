@@ -27,6 +27,7 @@ import { tOf } from "@/lib/i18n";
 import { localFaqs, localServices } from "@/i18n/content";
 import { PreviewMap } from "@/components/preview/PreviewMap";
 import { DriveIn, Ratchet } from "@/components/ui/ShopTouches";
+import { Dipstick } from "@/components/ui/Dipstick";
 
 const homeFaqs = [generalFaqs[0].items[0], generalFaqs[1].items[0], generalFaqs[2].items[0], generalFaqs[2].items[2]];
 
@@ -164,6 +165,7 @@ export function HomeContent({ biz = defaultBiz, hero = "3d", children }: { biz?:
 
       <section aria-labelledby="faq-title" className="theme-dark border-t border-line py-24 lg:py-32 phone:order-12">
         <div className="wrap grid gap-12 lg:grid-cols-[0.8fr_1.2fr]">
+          <div className="lg:flex lg:items-start lg:justify-between lg:gap-6">
           <div>
             <Eyebrow>{t("FAQ")}</Eyebrow>
             <h2 id="faq-title" className="t-h2 mt-5 max-w-[10ch] max-md:mt-3 max-md:max-w-none">
@@ -172,6 +174,9 @@ export function HomeContent({ biz = defaultBiz, hero = "3d", children }: { biz?:
             <Link href="/faq" className="t-eyebrow heat-link mt-8 inline-flex items-center gap-2 pb-1 text-muted hover:text-fg max-md:mt-3">
               {t("All questions")} <ArrowRight />
             </Link>
+          </div>
+            {/* opening a question tops up the oil, a notch each */}
+            <Dipstick total={homeFaqs.length} className="mr-[6%] mt-2 hidden h-[21rem] shrink-0 text-fg lg:block" />
           </div>
           <FaqList items={localFaqs(t, homeFaqs)} />
         </div>
